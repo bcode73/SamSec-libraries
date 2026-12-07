@@ -47,8 +47,9 @@ By default it runs only safe, read-only detection: exposed API specifications,
 GraphQL introspection, permissive CORS, risky HTTP methods, verbose error
 leakage and missing rate-limit controls. Nothing is changed on the target.
 
-Active exploitation is off until you pass --authorize with a short note of your
-authorization (for example the engagement name and date). That unlocks the
+Active exploitation is off until you pass --authorize. Use it on its own to
+turn active testing on, or give a short note of your authorization (for example
+the engagement name and date) with --authorize "SOW-123". That unlocks the
 proof checks: object-level authorization (BOLA), function-level authorization
 (BFLA), JWT alg:none and weak-secret acceptance, and error-based injection.
 Every active request is written to an audit log stamped with that note.
@@ -389,7 +390,11 @@ func apiEmit(findings []apiFinding) error {
 
 func init() {
 	apiCmd.Flags().BoolVar(&apiJSON, "json", false, "emit one JSON object per line")
-	apiCmd.Flags().StringVar(&apiAuthorize, "authorize", "", "authorization note; required to enable any active test")
+	apiCmd.Flags().StringVar(&apiAuthorize, "authorize", "", "enable active tests; optionally give a note, e.g. --authorize \"SOW-123\"")
+	// Allow a bare --authorize to turn active testing on. A value is still
+	// accepted (--authorize "note") and recorded in the audit log; without one
+	// we record this placeholder so the attestation is never silently empty.
+	apiCmd.Flags().Lookup("authorize").NoOptDefVal = "authorized (no note given)"
 	apiCmd.Flags().BoolVar(&apiAllowWrites, "allow-writes", false, "enable state-changing tests (needs --authorize)")
 	apiCmd.Flags().StringVar(&apiToken, "token", "", "bearer token for authenticated tests")
 	apiCmd.Flags().StringVar(&apiEndpoint, "endpoint", "", "endpoint template with {id} for BOLA and injection, e.g. https://t/api/orders/{id}")

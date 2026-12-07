@@ -1,0 +1,132 @@
+#!/bin/sh
+# Build the samsec binaries and publish them to Cloudflare R2, so that
+# "curl -fsSL https://get.samsec.com.ng | sh" installs the new version.
+#
+# This is the whole release: it cross-compiles every supported platform,
+# uploads each binary to the R2 bucket, and refreshes the hosted install
+# script from this repository's install.sh.
+set -eu
+
+VERSION=""
+BUCKET="samsec-dist"
+ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-745d7c4f1d69fd5afe3b259de147858b}"
+SKIP_INSTALL=0
+DEST="https://get.samsec.com.ng"
+
+usage() {
+  cat <<'EOF'
+release.sh - build and publish a samsec release to Cloudflare R2
+
+USAGE:
+  ./release.sh <version> [options]
+  ./release.sh --version 0.2.0
+
+ARGUMENTS:
+  <version>              Version string to stamp into the binary, e.g. 0.2.0.
+                         The leading "v" is optional and is stripped.
+
+OPTIONS:
+  --version <v>          Same as the positional version argument.
+  --bucket <name>        R2 bucket to publish to (default: samsec-dist).
+  --account <id>         Cloudflare account id (default: $CLOUDFLARE_ACCOUNT_ID
+                         or the built-in SamSec account).
+  --skip-install         Do not re-upload install.sh, only the binaries.
+  -h, --help             Show this help and exit.
+
+ENVIRONMENT:
+  CLOUDFLARE_API_TOKEN   Required. A token with R2 edit on the bucket.
+  CLOUDFLARE_ACCOUNT_ID  Optional. Overrides the default account id.
+
+EXAMPLES:
+  CLOUDFLARE_API_TOKEN=xxxx ./release.sh 0.2.0
+  CLOUDFLARE_API_TOKEN=xxxx ./release.sh --version 0.2.0 --skip-install
+
+Platforms built: linux/amd64, linux/arm64, darwin/amd64, darwin/arm64.
+EOF
+}
+
+# Parse arguments. The version may be positional or come from --version.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --version) VERSION="${2:-}"; shift 2 ;;
+    --bucket) BUCKET="${2:-}"; shift 2 ;;
+    --account) ACCOUNT_ID="${2:-}"; shift 2 ;;
+    --skip-install) SKIP_INSTALL=1; shift ;;
+    -*) echo "release: unknown option: $1" >&2; usage >&2; exit 2 ;;
+    *)
+      if [ -z "$VERSION" ]; then VERSION="$1"; shift
+      else echo "release: unexpected argument: $1" >&2; exit 2; fi
+      ;;
+  esac
+done
+
+if [ -z "$VERSION" ]; then
+  echo "release: a version is required (e.g. ./release.sh 0.2.0)" >&2
+  echo "run ./release.sh --help for usage" >&2
+  exit 2
+fi
+VERSION="${VERSION#v}"
+
+if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  echo "release: CLOUDFLARE_API_TOKEN is not set" >&2
+  echo "export a token with R2 edit access, then run again" >&2
+  exit 2
+fi
+
+# Run from the repository root so ./cmd/samsec and ./install.sh resolve.
+cd "$(dirname "$0")"
+if [ ! -d cmd/samsec ]; then
+  echo "release: run this from the samsec repository (cmd/samsec not found)" >&2
+  exit 1
+fi
+
+API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/r2/buckets/$BUCKET/objects"
+
+# put uploads one file to R2 and fails loudly if Cloudflare reports an error.
+put() {
+  key="$1"; file="$2"; ctype="$3"
+  code=$(curl -s -o /tmp/samsec-release-resp.json -w "%{http_code}" -X PUT \
+    "$API/$key" \
+    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    -H "Content-Type: $ctype" \
+    --data-binary @"$file")
+  if [ "$code" != "200" ]; then
+    echo "release: upload of $key failed (HTTP $code):" >&2
+    cat /tmp/samsec-release-resp.json >&2; echo >&2
+    exit 1
+  fi
+  echo "  uploaded $key"
+}
+
+echo "release: building samsec $VERSION"
+rm -rf dist
+mkdir -p dist
+
+for pair in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+  os=${pair%/*}; arch=${pair#*/}
+  out="dist/samsec-$os-$arch"
+  echo "  building $os/$arch"
+  GOTOOLCHAIN=local GOOS="$os" GOARCH="$arch" \
+    go build -ldflags "-s -w -X main.version=$VERSION" -o "$out" ./cmd/samsec
+done
+
+echo "release: publishing to r2://$BUCKET"
+for f in dist/samsec-*; do
+  put "$(basename "$f")" "$f" "application/octet-stream"
+done
+
+if [ "$SKIP_INSTALL" -eq 0 ]; then
+  put "install.sh" "install.sh" "text/plain"
+fi
+
+echo
+echo "release: samsec $VERSION is live"
+echo "  install: curl -fsSL $DEST | sh"
+
+# Confirm the installer is actually being served before declaring success.
+if curl -fsS -o /dev/null "$DEST/install.sh"; then
+  echo "  verified: $DEST/install.sh responds"
+else
+  echo "  warning: could not reach $DEST/install.sh, check the Worker" >&2
+fi

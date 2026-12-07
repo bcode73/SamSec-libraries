@@ -1,56 +1,47 @@
-#!/usr/bin/env sh
-# Install the latest samsec release binary.
+#!/bin/sh
+# SamSec installer. Downloads the samsec binary for your platform.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/bcode73/SamSec-libraries/main/install.sh | sh
+#   curl -fsSL https://get.samsec.com.ng | sh
 #
-# Override the install directory with PREFIX, e.g. PREFIX=$HOME/.local sh install.sh
+# Override the install directory with SAMSEC_INSTALL, e.g.
+#   SAMSEC_INSTALL="$HOME/.local/bin" sh install.sh
+#
+# Run this only to install tooling you intend to use for authorized testing.
+set -e
 
-set -eu
+BASE="https://get.samsec.com.ng"
+DEST="${SAMSEC_INSTALL:-/usr/local/bin}"
 
-REPO="bcode73/SamSec-libraries"
-BINARY="samsec"
-PREFIX="${PREFIX:-/usr/local}"
-BIN_DIR="$PREFIX/bin"
-
-os="$(uname -s | tr '[:upper:]' '[:lower:]')"
-arch="$(uname -m)"
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m)
 case "$arch" in
-	x86_64 | amd64) arch="amd64" ;;
-	aarch64 | arm64) arch="arm64" ;;
-	*)
-		echo "unsupported architecture: $arch" >&2
-		exit 1
-		;;
+  x86_64|amd64) arch=amd64 ;;
+  aarch64|arm64) arch=arm64 ;;
+  *) echo "samsec: unsupported architecture: $arch" >&2; exit 1 ;;
 esac
-
 case "$os" in
-	linux | darwin) ;;
-	*)
-		echo "unsupported OS: $os" >&2
-		exit 1
-		;;
+  linux|darwin) ;;
+  *) echo "samsec: unsupported OS: $os (Linux and macOS are supported)" >&2; exit 1 ;;
 esac
 
-asset="${BINARY}-${os}-${arch}"
-url="https://github.com/${REPO}/releases/latest/download/${asset}"
-
-tmp="$(mktemp)"
-echo "downloading $asset"
-if ! curl -fsSL "$url" -o "$tmp"; then
-	echo "download failed. no release binary for ${os}/${arch} yet." >&2
-	echo "build from source instead: go install github.com/${REPO}/cmd/${BINARY}@latest" >&2
-	rm -f "$tmp"
-	exit 1
-fi
-
+bin="samsec-$os-$arch"
+tmp=$(mktemp)
+echo "samsec: downloading $os/$arch build..."
+curl -fsSL "$BASE/bin/$bin" -o "$tmp"
 chmod +x "$tmp"
-if [ -w "$BIN_DIR" ]; then
-	mv "$tmp" "$BIN_DIR/$BINARY"
+
+target="$DEST/samsec"
+if [ -w "$DEST" ]; then
+  mv "$tmp" "$target"
 else
-	echo "installing to $BIN_DIR needs sudo"
-	sudo mv "$tmp" "$BIN_DIR/$BINARY"
+  echo "samsec: installing to $DEST (needs sudo)"
+  sudo mv "$tmp" "$target"
 fi
 
-echo "installed $BINARY to $BIN_DIR"
-"$BIN_DIR/$BINARY" --version || true
+echo "samsec: installed at $target"
+case ":$PATH:" in
+  *":$DEST:"*) ;;
+  *) echo "samsec: note: $DEST is not on your PATH; add it or move the binary" >&2 ;;
+esac
+"$target" --version 2>/dev/null || true

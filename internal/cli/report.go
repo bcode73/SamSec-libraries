@@ -104,6 +104,12 @@ Run this only against domains you own or have written permission to test.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		domain := args[0]
 
+		if allowed, err := applyScope([]string{domain}); err != nil {
+			return err
+		} else if len(allowed) == 0 {
+			return fmt.Errorf("%s is out of scope", domain)
+		}
+
 		opts, err := engineOptions()
 		if err != nil {
 			return err
@@ -146,6 +152,9 @@ func runAssessment(ctx context.Context, client *engine.Client, domain string) *r
 
 	fmt.Println("[1/5] discovering subdomains")
 	r.Subs = gatherSubdomains(domain)
+	if subs, err := applyScope(r.Subs); err == nil {
+		r.Subs = subs
+	}
 	fmt.Printf("      found %d\n", len(r.Subs))
 
 	fmt.Println("[2/5] probing live hosts and fingerprinting")

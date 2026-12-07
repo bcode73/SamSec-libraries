@@ -47,8 +47,12 @@ Bare domains and full URLs are both accepted.`,
 		if err != nil {
 			return err
 		}
+		targets, err = applyScope(targets)
+		if err != nil {
+			return err
+		}
 		if len(targets) == 0 {
-			return fmt.Errorf("no targets given on the command line or stdin")
+			return fmt.Errorf("no in-scope targets given on the command line or stdin")
 		}
 
 		opts, err := engineOptions()

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/bcode73/SamSec-libraries/internal/engine"
+	"github.com/bcode73/SamSec-libraries/internal/scope"
 	"github.com/spf13/cobra"
 )
 
@@ -22,6 +23,7 @@ var (
 	optRetries    int
 	optHeaders    []string
 	optUserAgents []string
+	optScope      string
 )
 
 var rootCmd = &cobra.Command{
@@ -73,6 +75,24 @@ func engineOptions() (engine.Options, error) {
 	}, nil
 }
 
+// applyScope filters targets through the scope file named by --scope. With no
+// scope file it returns the targets unchanged. Rejected targets are reported on
+// stderr so the operator sees what was held back.
+func applyScope(targets []string) ([]string, error) {
+	if optScope == "" {
+		return targets, nil
+	}
+	sc, err := scope.Load(optScope)
+	if err != nil {
+		return nil, err
+	}
+	allowed, rejected := sc.Filter(targets)
+	for _, r := range rejected {
+		fmt.Fprintf(os.Stderr, "out of scope, skipping: %s\n", r)
+	}
+	return allowed, nil
+}
+
 func parseHeaders(raw []string) (map[string]string, error) {
 	if len(raw) == 0 {
 		return nil, nil
@@ -101,4 +121,5 @@ func init() {
 	pf.BoolVar(&optInsecure, "insecure", true, "skip TLS certificate verification")
 	pf.StringArrayVarP(&optHeaders, "header", "H", nil, "extra request header 'Name: value' (repeatable)")
 	pf.StringArrayVar(&optUserAgents, "user-agent", nil, "User-Agent to send, repeat to rotate")
+	pf.StringVar(&optScope, "scope", "", "scope file; targets outside it are skipped")
 }

@@ -101,6 +101,15 @@ func applyScope(targets []string) ([]string, error) {
 	return allowed, nil
 }
 
+// noteOr returns the authorization note, or a placeholder when none was given,
+// so an audit record is never stamped with an empty attestation.
+func noteOr(note string) string {
+	if note == "" {
+		return "authorized (no note given)"
+	}
+	return note
+}
+
 func parseHeaders(raw []string) (map[string]string, error) {
 	if len(raw) == 0 {
 		return nil, nil

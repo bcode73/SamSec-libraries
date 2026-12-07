@@ -99,7 +99,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	body, _ := io.ReadAll(io.LimitReader(r.Body, forwardBodyCap))
 	r.Body.Close()
-	res := s.process(r.Method, r.URL.String(), r.Host, r.Header, body)
+	// A proxied request is normally absolute-form (http://host/path). An
+	// origin-form request (just /path) arrives when a client points straight at
+	// the proxy; rebuild an absolute URL from the Host header so it can be shown
+	// and forwarded.
+	absURL := r.URL.String()
+	if !r.URL.IsAbs() {
+		scheme := "http"
+		if r.TLS != nil {
+			scheme = "https"
+		}
+		absURL = scheme + "://" + r.Host + r.URL.RequestURI()
+	}
+	res := s.process(r.Method, absURL, r.Host, r.Header, body)
 	for k, vs := range res.header {
 		if hopByHop[http.CanonicalHeaderKey(k)] {
 			continue

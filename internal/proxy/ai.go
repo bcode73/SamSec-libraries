@@ -220,7 +220,7 @@ const modifySystem = `You are a security testing assistant embedded in an interc
 Return ONLY a single JSON object, no prose, no markdown fences, with this shape:
 {"method":"GET","url":"https://host/path?query","headers":{"Header":"value"},"body":"raw body string or empty"}
 
-Preserve anything the instruction does not ask you to change. Keep the URL absolute. Put every header you want sent in "headers".`
+Preserve anything the instruction does not ask you to change. Keep the URL absolute. Keep the exact scheme and host from the current request unless the instruction explicitly says to change them; never replace the host with a placeholder such as "host" or "example.com". Put every header you want sent in "headers".`
 
 // ModifiedRequest is the AI's rewritten request, parsed from its JSON reply.
 type ModifiedRequest struct {

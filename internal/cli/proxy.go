@@ -25,7 +25,8 @@ var (
 	proxyAIProvider string
 	proxyAIModel    string
 	proxyHistory    string
-	proxyAuthorize  string
+	proxyAuthorize  bool
+	proxyNote       string
 	proxyRespCapKB  int
 )
 
@@ -45,8 +46,8 @@ HTTPS traffic, export the proxy CA and trust it on the machine under test:
 Then import samsec-ca.pem into the browser or system trust store.
 
 Passive recording needs no authorization. Editing or AI-rewriting a request
-changes what the target receives, so those actions require --authorize with a
-short note (for example the engagement name); every modified request is marked
+changes what the target receives, so those actions require --authorize (add
+--note "engagement name" to stamp the history). Every modified request is marked
 in the history. Use --scope to limit interception to in-scope hosts; anything
 out of scope is passed through untouched.
 
@@ -77,7 +78,7 @@ Run this only against systems you own or have written permission to test.`,
 			return nil
 		}
 
-		authorized := proxyAuthorize != ""
+		authorized := proxyAuthorize
 
 		var sc *scope.Scope
 		if optScope != "" {
@@ -131,7 +132,7 @@ Run this only against systems you own or have written permission to test.`,
 		}
 		if proxyIntercept {
 			if authorized {
-				fmt.Printf("intercept: ON, modifications authorized by: %q\n", proxyAuthorize)
+				fmt.Printf("intercept: ON, modifications authorized by: %q\n", noteOr(proxyNote))
 			} else {
 				fmt.Println("intercept: ON (view only; pass --authorize to enable edit and AI rewrite)")
 			}
@@ -315,8 +316,8 @@ func init() {
 	proxyCmd.Flags().StringVar(&proxyAIProvider, "ai-provider", "deepseek", "AI provider: deepseek or openai")
 	proxyCmd.Flags().StringVar(&proxyAIModel, "ai-model", "", "AI model override (default per provider)")
 	proxyCmd.Flags().StringVar(&proxyHistory, "history", "samsec-proxy-history.jsonl", "file to record traffic to, empty to disable")
-	proxyCmd.Flags().StringVar(&proxyAuthorize, "authorize", "", "authorization note; required to edit or AI-rewrite requests")
-	proxyCmd.Flags().Lookup("authorize").NoOptDefVal = "authorized (no note given)"
+	proxyCmd.Flags().BoolVar(&proxyAuthorize, "authorize", false, "allow editing and AI-rewriting intercepted requests")
+	proxyCmd.Flags().StringVar(&proxyNote, "note", "", "authorization note recorded in the history")
 	proxyCmd.Flags().IntVar(&proxyRespCapKB, "resp-cap", 256, "KB of each response body kept in history")
 	rootCmd.AddCommand(proxyCmd)
 }

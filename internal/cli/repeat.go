@@ -21,7 +21,8 @@ var (
 	repeatProvider string
 	repeatModel    string
 	repeatEdit     bool
-	repeatAuth     string
+	repeatAuth     bool
+	repeatNote     string
 )
 
 var repeatCmd = &cobra.Command{
@@ -41,8 +42,8 @@ Replay entry 12 as-is:
 
 Rewrite it with the AI before sending, or edit it by hand:
 
-  samsec repeat --index 12 --ai "change the id to 1001" --authorize "SOW-9"
-  samsec repeat --index 12 --edit --authorize "SOW-9"
+  samsec repeat --index 12 --ai "change the id to 1001" --authorize
+  samsec repeat --index 12 --edit --authorize --note "SOW-9"
 
 Editing or AI-rewriting changes what the target receives, so both require
 --authorize. Run this only against systems you are authorized to test.`,
@@ -89,8 +90,8 @@ Editing or AI-rewriting changes what the target receives, so both require
 		}
 
 		modifying := repeatEdit || repeatAI != ""
-		if modifying && repeatAuth == "" {
-			return fmt.Errorf("editing or AI-rewriting requires --authorize with your authorization note")
+		if modifying && !repeatAuth {
+			return fmt.Errorf("editing or AI-rewriting requires --authorize")
 		}
 
 		if repeatAI != "" {
@@ -169,7 +170,7 @@ func init() {
 	repeatCmd.Flags().StringVar(&repeatProvider, "ai-provider", "deepseek", "AI provider: deepseek or openai")
 	repeatCmd.Flags().StringVar(&repeatModel, "ai-model", "", "AI model override (default per provider)")
 	repeatCmd.Flags().BoolVar(&repeatEdit, "edit", false, "open the request in $EDITOR before sending")
-	repeatCmd.Flags().StringVar(&repeatAuth, "authorize", "", "authorization note; required to edit or AI-rewrite")
-	repeatCmd.Flags().Lookup("authorize").NoOptDefVal = "authorized (no note given)"
+	repeatCmd.Flags().BoolVar(&repeatAuth, "authorize", false, "allow editing or AI-rewriting before sending")
+	repeatCmd.Flags().StringVar(&repeatNote, "note", "", "authorization note (informational)")
 	rootCmd.AddCommand(repeatCmd)
 }

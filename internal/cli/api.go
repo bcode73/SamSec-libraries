@@ -20,7 +20,8 @@ import (
 
 var (
 	apiJSON        bool
-	apiAuthorize   string
+	apiAuthorize   bool
+	apiNote        string
 	apiAllowWrites bool
 	apiToken       string
 	apiEndpoint    string
@@ -47,12 +48,12 @@ By default it runs only safe, read-only detection: exposed API specifications,
 GraphQL introspection, permissive CORS, risky HTTP methods, verbose error
 leakage and missing rate-limit controls. Nothing is changed on the target.
 
-Active exploitation is off until you pass --authorize. Use it on its own to
-turn active testing on, or give a short note of your authorization (for example
-the engagement name and date) with --authorize "SOW-123". That unlocks the
-proof checks: object-level authorization (BOLA), function-level authorization
-(BFLA), JWT alg:none and weak-secret acceptance, and error-based injection.
-Every active request is written to an audit log stamped with that note.
+Active exploitation is off until you pass --authorize. Add --note with a short
+record of your authorization (for example the engagement name and date) to stamp
+the audit log. --authorize unlocks the proof checks: object-level authorization
+(BOLA), function-level authorization (BFLA), JWT alg:none and weak-secret
+acceptance, and error-based injection. Every active request is written to an
+audit log.
 
 State-changing tests (mass assignment) stay off until you also pass
 --allow-writes, because they can modify data on the target. Test records are
@@ -72,11 +73,11 @@ Run this only against APIs you own or have written permission to test.`,
 			return fmt.Errorf("no in-scope targets given on the command line or stdin")
 		}
 
-		active := apiAuthorize != ""
-		// Writes are the most dangerous mode, so they require an explicit
-		// authorization note on top of the write flag itself.
+		active := apiAuthorize
+		// Writes are the most dangerous mode, so they require authorization on
+		// top of the write flag itself.
 		if apiAllowWrites && !active {
-			return fmt.Errorf("--allow-writes requires --authorize with your authorization note")
+			return fmt.Errorf("--allow-writes requires --authorize")
 		}
 
 		opts, err := engineOptions()
@@ -98,12 +99,12 @@ Run this only against APIs you own or have written permission to test.`,
 			if path == "" {
 				path = "samsec-api-audit.jsonl"
 			}
-			audit, err = apiOpenAudit(path, apiAuthorize)
+			audit, err = apiOpenAudit(path, noteOr(apiNote))
 			if err != nil {
 				return err
 			}
 			defer audit.close()
-			fmt.Printf("active testing enabled, authorized by: %q\n", apiAuthorize)
+			fmt.Printf("active testing enabled, authorized by: %q\n", noteOr(apiNote))
 			fmt.Printf("audit log: %s\n", path)
 			if apiAllowWrites {
 				fmt.Println("write tests enabled: the target may be modified")
@@ -390,11 +391,8 @@ func apiEmit(findings []apiFinding) error {
 
 func init() {
 	apiCmd.Flags().BoolVar(&apiJSON, "json", false, "emit one JSON object per line")
-	apiCmd.Flags().StringVar(&apiAuthorize, "authorize", "", "enable active tests; optionally give a note, e.g. --authorize \"SOW-123\"")
-	// Allow a bare --authorize to turn active testing on. A value is still
-	// accepted (--authorize "note") and recorded in the audit log; without one
-	// we record this placeholder so the attestation is never silently empty.
-	apiCmd.Flags().Lookup("authorize").NoOptDefVal = "authorized (no note given)"
+	apiCmd.Flags().BoolVar(&apiAuthorize, "authorize", false, "enable active exploitation tests")
+	apiCmd.Flags().StringVar(&apiNote, "note", "", "authorization note recorded in the audit log")
 	apiCmd.Flags().BoolVar(&apiAllowWrites, "allow-writes", false, "enable state-changing tests (needs --authorize)")
 	apiCmd.Flags().StringVar(&apiToken, "token", "", "bearer token for authenticated tests")
 	apiCmd.Flags().StringVar(&apiEndpoint, "endpoint", "", "endpoint template with {id} for BOLA and injection, e.g. https://t/api/orders/{id}")

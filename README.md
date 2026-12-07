@@ -73,6 +73,7 @@ That runs the full assessment and writes `samsec-report-example_com.html`. Add
 | `api` | API weakness scan with gated, audited exploitation |
 | `proxy` | Intercepting HTTP/HTTPS proxy with history, live edit and AI request rewrite |
 | `repeat` | Replay and modify a request captured by the proxy |
+| `ai` | Choose an AI provider and save your API key for proxy and repeat |
 | `scan` | Concurrent port scan with service fingerprinting and banner grabbing |
 | `tlsscan` | TLS versions, ciphers and certificate review |
 | `audit` | HTTP security headers and TLS configuration |
@@ -136,8 +137,16 @@ samsec proxy --intercept --ai --scope engagement.txt --authorize "SOW-123"
 
 Point your browser or tool at `http://127.0.0.1:8080`. Passive recording needs
 no authorization; editing or AI-rewriting a request requires `--authorize` and
-is marked in the history. AI rewrite calls DeepSeek by default (set
-`DEEPSEEK_API_KEY`) or OpenAI with `--ai-provider openai` (set `OPENAI_API_KEY`).
+is marked in the history.
+
+AI rewrite works with any of ten providers (OpenAI, DeepSeek, Anthropic, Gemini,
+Groq, Mistral, OpenRouter, Together, xAI, Perplexity). Set it up once:
+
+```bash
+samsec ai        # pick a provider by number and paste your key
+```
+
+Your choice is saved to `~/.samsec/ai.json` (readable only by you).
 
 `samsec repeat` is the repeater: it replays a captured request so you can change
 one thing and watch the response.

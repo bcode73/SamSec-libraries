@@ -41,6 +41,7 @@ results into something you can act on or hand to a client.
   samsec api       example.com     API weakness scan with gated exploitation
   samsec proxy                     intercepting proxy with AI request rewrite
   samsec repeat    --index N       replay and modify a captured request
+  samsec ai                        choose an AI provider and save your key
   samsec scan      10.0.0.5        port scan and service fingerprint
   samsec tlsscan   example.com     deep TLS version, cipher and cert review
   samsec audit     example.com     HTTP header and TLS review

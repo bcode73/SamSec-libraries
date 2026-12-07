@@ -50,10 +50,11 @@ short note (for example the engagement name); every modified request is marked
 in the history. Use --scope to limit interception to in-scope hosts; anything
 out of scope is passed through untouched.
 
-AI rewrite (--ai) sends the intercepted request to an AI model (DeepSeek by
-default) with your instruction and applies the request it returns, for you to
-review before forwarding. Set DEEPSEEK_API_KEY, or OPENAI_API_KEY with
---ai-provider openai, to supply your key.
+AI rewrite (--ai) sends the intercepted request to an AI model with your
+instruction and applies the request it returns, for you to review before
+forwarding. The first time, samsec lists the supported providers and asks you to
+pick one and paste your key; run "samsec ai" to set this up ahead of time, or
+pass --ai-provider to use a provider's environment variable.
 
 Run this only against systems you own or have written permission to test.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -88,7 +89,7 @@ Run this only against systems you own or have written permission to test.`,
 
 		var ai *proxy.AI
 		if proxyAI {
-			ai, err = proxy.NewAI(proxyAIProvider, proxyAIModel)
+			ai, err = resolveAI(cmd, proxyAIProvider, proxyAIModel, true)
 			if err != nil {
 				return err
 			}
@@ -134,8 +135,8 @@ Run this only against systems you own or have written permission to test.`,
 			} else {
 				fmt.Println("intercept: ON (view only; pass --authorize to enable edit and AI rewrite)")
 			}
-			if proxyAI {
-				fmt.Printf("ai: %s model enabled\n", proxyAIProvider)
+			if proxyAI && ai != nil {
+				fmt.Printf("ai: %s\n", ai.Label())
 			}
 		} else {
 			fmt.Println("mode: passive recording (add --intercept to pause and edit requests)")

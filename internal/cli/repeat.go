@@ -94,7 +94,7 @@ Editing or AI-rewriting changes what the target receives, so both require
 		}
 
 		if repeatAI != "" {
-			ai, err := proxy.NewAI(repeatProvider, repeatModel)
+			ai, err := resolveAI(cmd, repeatProvider, repeatModel, true)
 			if err != nil {
 				return err
 			}

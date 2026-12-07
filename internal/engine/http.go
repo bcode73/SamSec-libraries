@@ -54,7 +54,7 @@ type Response struct {
 
 const defaultBodyLimit = 512 << 10
 
-var defaultUA = "Mozilla/5.0 (compatible; samsec/1.0; +https://samsec.io)"
+var defaultUA = "Mozilla/5.0 (compatible; samsec/1.0; +https://samsec.com.ng)"
 
 // New builds a Client from opts, wiring up the proxy dialer when one is set.
 func New(opts Options) (*Client, error) {

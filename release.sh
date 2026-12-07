@@ -11,6 +11,7 @@ VERSION=""
 BUCKET="samsec-dist"
 ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-745d7c4f1d69fd5afe3b259de147858b}"
 SKIP_INSTALL=0
+SKIP_PACKAGES=0
 DEST="https://get.samsec.com.ng"
 
 usage() {
@@ -30,18 +31,25 @@ OPTIONS:
   --bucket <name>        R2 bucket to publish to (default: samsec-dist).
   --account <id>         Cloudflare account id (default: $CLOUDFLARE_ACCOUNT_ID
                          or the built-in SamSec account).
-  --skip-install         Do not re-upload install.sh, only the binaries.
+  --skip-install         Do not re-upload the install scripts.
+  --skip-packages        Do not build or publish the APT, Homebrew and Scoop
+                         artifacts, only the binaries and install scripts.
   -h, --help             Show this help and exit.
 
 ENVIRONMENT:
   CLOUDFLARE_API_TOKEN   Required. A token with R2 edit on the bucket.
   CLOUDFLARE_ACCOUNT_ID  Optional. Overrides the default account id.
+  GPG_KEY_ID             APT signing key id or email in the active GNUPGHOME.
+                         Defaults to packages@samsec.com.ng. Packaging is
+                         skipped when gpg or dpkg-deb is not installed.
 
 EXAMPLES:
   CLOUDFLARE_API_TOKEN=xxxx ./release.sh 0.2.0
-  CLOUDFLARE_API_TOKEN=xxxx ./release.sh --version 0.2.0 --skip-install
+  CLOUDFLARE_API_TOKEN=xxxx GPG_KEY_ID=packages@samsec.com.ng ./release.sh 0.2.0
+  CLOUDFLARE_API_TOKEN=xxxx ./release.sh 0.2.0 --skip-packages
 
 Platforms built: linux, darwin and windows, each on amd64 and arm64.
+Package channels: APT repository, Homebrew formula, Scoop manifest.
 EOF
 }
 
@@ -53,6 +61,7 @@ while [ $# -gt 0 ]; do
     --bucket) BUCKET="${2:-}"; shift 2 ;;
     --account) ACCOUNT_ID="${2:-}"; shift 2 ;;
     --skip-install) SKIP_INSTALL=1; shift ;;
+    --skip-packages) SKIP_PACKAGES=1; shift ;;
     -*) echo "release: unknown option: $1" >&2; usage >&2; exit 2 ;;
     *)
       if [ -z "$VERSION" ]; then VERSION="$1"; shift
@@ -132,6 +141,22 @@ done
 if [ "$SKIP_INSTALL" -eq 0 ]; then
   put "install.sh" "install.sh" "text/plain"
   put "install.ps1" "install.ps1" "text/plain"
+fi
+
+# Build and publish the APT repository, Homebrew formula and Scoop manifest.
+# This needs a signing key, so it is skipped when the tools are not present.
+if [ "$SKIP_PACKAGES" -eq 0 ]; then
+  if command -v gpg >/dev/null 2>&1 && command -v dpkg-deb >/dev/null 2>&1; then
+    echo "release: building OS packages"
+    GPG_KEY_ID="${GPG_KEY_ID:-packages@samsec.com.ng}" ./scripts/packages.sh "$VERSION"
+    echo "release: publishing OS packages to r2://$BUCKET"
+    for key in $(cd pkgdist && find . -type f | sed 's|^\./||' | sort); do
+      put "$key" "pkgdist/$key" "application/octet-stream"
+      sleep 1
+    done
+  else
+    echo "release: gpg or dpkg-deb missing, skipping OS packages" >&2
+  fi
 fi
 
 echo

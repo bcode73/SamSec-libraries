@@ -16,3 +16,5 @@ samsec-report-*.pdf
 .env.*
 .DS_Store
 *.swp
+.gpgtmp/
+pkgdist/

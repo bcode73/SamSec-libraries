@@ -11,22 +11,42 @@ illegal in most places, and how you use this tool is your responsibility.
 
 ## Install
 
-**Linux and macOS** (amd64 or arm64):
+### Debian, Ubuntu, Kali (APT)
+
+```bash
+curl -fsSL https://get.samsec.com.ng/apt/key.asc | sudo gpg --dearmor -o /usr/share/keyrings/samsec.gpg
+echo "deb [signed-by=/usr/share/keyrings/samsec.gpg] https://get.samsec.com.ng/apt stable main" | sudo tee /etc/apt/sources.list.d/samsec.list
+sudo apt update && sudo apt install samsec
+```
+
+After this one-time setup, `apt upgrade` keeps samsec current.
+
+### macOS and Linux (Homebrew)
+
+```bash
+brew install https://get.samsec.com.ng/brew/samsec.rb
+```
+
+### Windows (Scoop)
+
+```powershell
+scoop install https://get.samsec.com.ng/scoop/samsec.json
+```
+
+### Install script (any Linux or macOS)
 
 ```bash
 curl -fsSL https://get.samsec.com.ng | sh
 ```
 
-Installs a single `samsec` binary into `/usr/local/bin`. Set
-`SAMSEC_INSTALL=/your/path` to put it somewhere else.
+Installs a single `samsec` binary into `/usr/local/bin` (override with
+`SAMSEC_INSTALL=/your/path`).
 
-**Windows** (PowerShell):
+### Windows (PowerShell script)
 
 ```powershell
 irm https://get.samsec.com.ng/install.ps1 | iex
 ```
-
-Installs `samsec.exe` into `%LOCALAPPDATA%\samsec` and adds it to your PATH.
 
 PDF export from `samsec report` needs a headless Chrome or Chromium on your
 PATH; everything else works without it.

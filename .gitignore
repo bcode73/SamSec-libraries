@@ -18,3 +18,7 @@ samsec-report-*.pdf
 *.swp
 .gpgtmp/
 pkgdist/
+
+# Runtime audit logs from `samsec api`
+samsec-api-audit.jsonl
+*-api-audit.jsonl

@@ -71,6 +71,8 @@ That runs the full assessment and writes `samsec-report-example_com.html`. Add
 | `fuzz` | Content and endpoint discovery against a web root |
 | `perms` | DNS permutation with wildcard filtering |
 | `api` | API weakness scan with gated, audited exploitation |
+| `proxy` | Intercepting HTTP/HTTPS proxy with history, live edit and AI request rewrite |
+| `repeat` | Replay and modify a request captured by the proxy |
 | `scan` | Concurrent port scan with service fingerprinting and banner grabbing |
 | `tlsscan` | TLS versions, ciphers and certificate review |
 | `audit` | HTTP security headers and TLS configuration |
@@ -112,6 +114,38 @@ samsec takeover acme.com
 
 # Scan a specific port range on a host you control
 samsec scan 10.0.0.5 -p 1-1024
+```
+
+## Intercepting proxy
+
+`samsec proxy` is a man-in-the-middle proxy for authorized web and API testing.
+It records every request and response, and in intercept mode it pauses each
+in-scope request so you can forward, drop, hand-edit, or ask an AI to rewrite it
+before it reaches the target.
+
+```bash
+# Export the CA and trust it in your browser or client, so HTTPS can be read
+samsec proxy --export-ca samsec-ca.pem
+
+# Record all traffic on :8080
+samsec proxy
+
+# Pause each request to edit it, scoped to one engagement, with AI rewrite on
+samsec proxy --intercept --ai --scope engagement.txt --authorize "SOW-123"
+```
+
+Point your browser or tool at `http://127.0.0.1:8080`. Passive recording needs
+no authorization; editing or AI-rewriting a request requires `--authorize` and
+is marked in the history. AI rewrite calls DeepSeek by default (set
+`DEEPSEEK_API_KEY`) or OpenAI with `--ai-provider openai` (set `OPENAI_API_KEY`).
+
+`samsec repeat` is the repeater: it replays a captured request so you can change
+one thing and watch the response.
+
+```bash
+samsec repeat --list
+samsec repeat --index 12
+samsec repeat --index 12 --ai "change the id to 1001" --authorize "SOW-123"
 ```
 
 ## Continuous monitoring

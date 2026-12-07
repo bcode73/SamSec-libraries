@@ -1,0 +1,17 @@
+# Build output
+/samsec
+samsec
+
+# Generated reports
+samsec-report-*.html
+samsec-report-*.pdf
+
+# Local agent and editor files
+.agents/
+.dsh/
+.claude/
+.cursor/
+.env
+.env.*
+.DS_Store
+*.swp

@@ -36,10 +36,14 @@ results into something you can act on or hand to a client.
   samsec recon     example.com     DNS, subdomains and open ports
   samsec enum      example.com     subdomain enumeration
   samsec probe     example.com     HTTP probe with technology fingerprinting
+  samsec fuzz      example.com     content and endpoint discovery
+  samsec perms     example.com     DNS permutation with wildcard filtering
   samsec scan      10.0.0.5        port scan and service fingerprint
+  samsec tlsscan   example.com     deep TLS version, cipher and cert review
   samsec audit     example.com     HTTP header and TLS review
   samsec takeover  example.com     subdomain takeover check
   samsec secrets   ./path          find leaked credentials in files
+  samsec scope     targets.txt     check targets against an engagement scope
 
 Operational security flags (--proxy, --rate, --jitter, --header, --user-agent)
 apply to every command that makes HTTP requests.

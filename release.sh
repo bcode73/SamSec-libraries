@@ -41,7 +41,7 @@ EXAMPLES:
   CLOUDFLARE_API_TOKEN=xxxx ./release.sh 0.2.0
   CLOUDFLARE_API_TOKEN=xxxx ./release.sh --version 0.2.0 --skip-install
 
-Platforms built: linux/amd64, linux/arm64, darwin/amd64, darwin/arm64.
+Platforms built: linux, darwin and windows, each on amd64 and arm64.
 EOF
 }
 
@@ -83,29 +83,41 @@ fi
 
 API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/r2/buckets/$BUCKET/objects"
 
-# put uploads one file to R2 and fails loudly if Cloudflare reports an error.
+# put uploads one file to R2, retrying when R2 asks us to slow down, and fails
+# loudly on any other error.
 put() {
   key="$1"; file="$2"; ctype="$3"
-  code=$(curl -s -o /tmp/samsec-release-resp.json -w "%{http_code}" -X PUT \
-    "$API/$key" \
-    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-    -H "Content-Type: $ctype" \
-    --data-binary @"$file")
-  if [ "$code" != "200" ]; then
+  attempt=1
+  while :; do
+    code=$(curl -s -o /tmp/samsec-release-resp.json -w "%{http_code}" -X PUT \
+      "$API/$key" \
+      -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+      -H "Content-Type: $ctype" \
+      --data-binary @"$file")
+    if [ "$code" = "200" ]; then
+      echo "  uploaded $key"
+      return 0
+    fi
+    if [ "$code" = "429" ] && [ "$attempt" -le 5 ]; then
+      sleep $((attempt * 2))
+      attempt=$((attempt + 1))
+      continue
+    fi
     echo "release: upload of $key failed (HTTP $code):" >&2
     cat /tmp/samsec-release-resp.json >&2; echo >&2
     exit 1
-  fi
-  echo "  uploaded $key"
+  done
 }
 
 echo "release: building samsec $VERSION"
 rm -rf dist
 mkdir -p dist
 
-for pair in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+for pair in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
   os=${pair%/*}; arch=${pair#*/}
-  out="dist/samsec-$os-$arch"
+  ext=""
+  [ "$os" = "windows" ] && ext=".exe"
+  out="dist/samsec-$os-$arch$ext"
   echo "  building $os/$arch"
   GOTOOLCHAIN=local GOOS="$os" GOARCH="$arch" \
     go build -ldflags "-s -w -X main.version=$VERSION" -o "$out" ./cmd/samsec
@@ -114,10 +126,12 @@ done
 echo "release: publishing to r2://$BUCKET"
 for f in dist/samsec-*; do
   put "$(basename "$f")" "$f" "application/octet-stream"
+  sleep 1
 done
 
 if [ "$SKIP_INSTALL" -eq 0 ]; then
   put "install.sh" "install.sh" "text/plain"
+  put "install.ps1" "install.ps1" "text/plain"
 fi
 
 echo

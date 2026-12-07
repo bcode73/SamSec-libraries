@@ -11,16 +11,25 @@ illegal in most places, and how you use this tool is your responsibility.
 
 ## Install
 
-Linux and macOS, on amd64 or arm64:
+**Linux and macOS** (amd64 or arm64):
 
 ```bash
 curl -fsSL https://get.samsec.com.ng | sh
 ```
 
-That installs a single `samsec` binary into `/usr/local/bin`. Set
-`SAMSEC_INSTALL=/your/path` to put it somewhere else. PDF export from
-`samsec report` needs a headless Chrome or Chromium on your PATH; everything
-else works without it.
+Installs a single `samsec` binary into `/usr/local/bin`. Set
+`SAMSEC_INSTALL=/your/path` to put it somewhere else.
+
+**Windows** (PowerShell):
+
+```powershell
+irm https://get.samsec.com.ng/install.ps1 | iex
+```
+
+Installs `samsec.exe` into `%LOCALAPPDATA%\samsec` and adds it to your PATH.
+
+PDF export from `samsec report` needs a headless Chrome or Chromium on your
+PATH; everything else works without it.
 
 ## Quick start
 

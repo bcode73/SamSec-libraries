@@ -1,6 +1,7 @@
 # Build output
 /samsec
 samsec
+dist/
 
 # Generated reports
 samsec-report-*.html

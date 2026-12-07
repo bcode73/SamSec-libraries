@@ -1,4 +1,4 @@
-package cmd
+package cli
 
 // SamSec brand constants used in the generated report. The mark is inlined so a
 // report file stays self-contained and needs no external assets to display.

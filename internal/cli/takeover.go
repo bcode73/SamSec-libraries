@@ -1,4 +1,4 @@
-package cmd
+package cli
 
 import (
 	"fmt"
@@ -39,6 +39,27 @@ var takeoverSigs = []takeoverSig{
 	{"Zendesk", []string{"zendesk.com"}, "Help Center Closed"},
 	{"Readme.io", []string{"readme.io"}, "Project doesnt exist"},
 	{"Netlify", []string{"netlify.app", "netlify.com"}, "Not Found - Request ID"},
+	{"Help Scout", []string{"helpscoutdocs.com"}, "No settings were found for this company"},
+	{"Strikingly", []string{"s.strikinglydns.com"}, "page not found"},
+	{"Tilda", []string{"tilda.ws"}, "Please renew your subscription"},
+	{"Campaign Monitor", []string{"createsend.com"}, "Trying to access your account?"},
+	{"Intercom", []string{"custom.intercom.help"}, "Uh oh. That page doesn't exist."},
+	{"LaunchRock", []string{"launchrock.com"}, "It looks like you may have taken a wrong turn somewhere"},
+	{"Read the Docs", []string{"readthedocs.io"}, "unknown to Read the Docs"},
+	{"Thinkific", []string{"thinkific.com"}, "You may have mistyped the address or the page may have moved"},
+	{"Wufoo", []string{"wufoo.com"}, "Profile not found"},
+	{"Aha", []string{"ideas.aha.io"}, "There is no portal here"},
+	{"Agile CRM", []string{"agilecrm.com"}, "Sorry, this page is no longer available"},
+	{"Big Cartel", []string{"bigcartel.com"}, "<h1>Oops! We couldn"},
+	{"Brightcove", []string{"brightcovegallery.com"}, "<p class=\"bc-gallery-error-code\">Error Code: 404</p>"},
+	{"FeedPress", []string{"redirect.feedpress.me"}, "The feed has not been found"},
+	{"GetResponse", []string{"gr8.com"}, "With GetResponse Landing Pages, lead generation has never been easier"},
+	{"HatenaBlog", []string{"hatenablog.com"}, "404 Blog is not found"},
+	{"Helpjuice", []string{"helpjuice.com"}, "We could not find what you're looking for"},
+	{"JetBrains", []string{"myjetbrains.com"}, "is not a registered InCloud YouTrack"},
+	{"Mashery", []string{"mashery.com"}, "Unrecognized domain"},
+	{"Tave", []string{"clientaccess.tave.com"}, "<h1>Error 404: Page Not Found</h1>"},
+	{"UptimeRobot", []string{"stats.uptimerobot.com"}, "page not found"},
 	{"Azure", []string{"azurewebsites.net", "cloudapp.azure.com", "trafficmanager.net", "blob.core.windows.net"}, ""},
 }
 

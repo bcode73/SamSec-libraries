@@ -11,15 +11,30 @@ illegal in most places, and how you use this tool is your responsibility.
 
 ## Install
 
+Pick whichever fits your setup. After any of them, `samsec` runs from anywhere.
+
+**Install script (prebuilt binary, no Go needed):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bcode73/SamSec-libraries/main/install.sh | sh
+```
+
+**With Go:**
+
+```bash
+go install github.com/bcode73/SamSec-libraries/cmd/samsec@latest
+```
+
+**From source:**
+
 ```bash
 git clone https://github.com/bcode73/SamSec-libraries
 cd SamSec-libraries
-go build -o samsec .
-sudo mv samsec /usr/local/bin/
+make install          # builds and installs to /usr/local/bin
 ```
 
-You need Go 1.22 or newer. PDF export also needs a headless Chrome or Chromium
-on your PATH.
+Building from source needs Go 1.22 or newer. PDF export needs a headless Chrome
+or Chromium on your PATH; everything else works without it.
 
 ## Quick start
 

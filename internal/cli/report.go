@@ -1,14 +1,18 @@
-package cmd
+package cli
 
 import (
+	"context"
 	"crypto/tls"
 	"fmt"
 	"net/http"
 	"os"
+	"os/signal"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
+	"github.com/bcode73/SamSec-libraries/internal/engine"
 	"github.com/spf13/cobra"
 )
 
@@ -64,10 +68,15 @@ type report struct {
 	Domain    string
 	Generated time.Time
 	Subs      []string
+	Assets    []ProbeResult
 	Findings  []finding
 	Score     int
 	Grade     string
 }
+
+// exposureScanCap bounds how many live hosts get the full exposure sweep, so a
+// domain with hundreds of subdomains does not turn one report into a long scan.
+const exposureScanCap = 15
 
 // riskPorts lists services that almost never belong on a public IP. Finding one
 // open is treated as a high-severity exposure rather than an informational note.
@@ -94,7 +103,21 @@ Run this only against domains you own or have written permission to test.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		domain := args[0]
-		r := runAssessment(domain)
+
+		opts, err := engineOptions()
+		if err != nil {
+			return err
+		}
+		client, err := engine.New(opts)
+		if err != nil {
+			return err
+		}
+		defer client.Close()
+
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+
+		r := runAssessment(ctx, client, domain)
 
 		out := reportOut
 		if out == "" {
@@ -118,14 +141,18 @@ Run this only against domains you own or have written permission to test.`,
 	},
 }
 
-func runAssessment(domain string) *report {
+func runAssessment(ctx context.Context, client *engine.Client, domain string) *report {
 	r := &report{Domain: domain, Generated: time.Now()}
 
-	fmt.Println("[1/4] discovering subdomains")
+	fmt.Println("[1/5] discovering subdomains")
 	r.Subs = gatherSubdomains(domain)
 	fmt.Printf("      found %d\n", len(r.Subs))
 
-	fmt.Println("[2/4] checking for subdomain takeover")
+	fmt.Println("[2/5] probing live hosts and fingerprinting")
+	r.Assets = probeHosts(ctx, client, r.Subs)
+	fmt.Printf("      %d responded\n", len(r.Assets))
+
+	fmt.Println("[3/5] checking for subdomain takeover")
 	for _, t := range checkTakeovers(r.Subs) {
 		sev, title := sevHigh, "Possible subdomain takeover (needs review)"
 		if t.Confirmed {
@@ -140,7 +167,7 @@ func runAssessment(domain string) *report {
 		})
 	}
 
-	fmt.Println("[3/4] scanning for exposed services")
+	fmt.Println("[4/5] scanning services and checking for exposed files")
 	for _, p := range scanHost(domain, topPorts, 1500*time.Millisecond) {
 		svc, risky := riskPorts[p.Port]
 		if !risky {
@@ -154,12 +181,55 @@ func runAssessment(domain string) *report {
 			Fix:      "Restrict this port with a firewall and reach it over a VPN or allow-list.",
 		})
 	}
+	for _, e := range r.exposureSweep(ctx, client, domain) {
+		r.Findings = append(r.Findings, finding{
+			Severity: parseSeverity(e.Severity),
+			Title:    e.Name,
+			Target:   e.URL,
+			Detail:   e.Detail,
+			Fix:      "Remove the file or block the path, and rotate any secrets it revealed.",
+		})
+	}
 
-	fmt.Println("[4/4] reviewing TLS and HTTP headers")
+	fmt.Println("[5/5] reviewing TLS and HTTP headers")
 	r.Findings = append(r.Findings, auditForReport(domain)...)
 
 	scoreReport(r)
 	return r
+}
+
+// exposureSweep runs the exposure checks against the apex and the live hosts that
+// answered the probe, bounded by exposureScanCap.
+func (r *report) exposureSweep(ctx context.Context, client *engine.Client, domain string) []exposureFinding {
+	hosts := []string{domain}
+	for _, a := range r.Assets {
+		if len(hosts) >= exposureScanCap {
+			break
+		}
+		if a.URL != "" {
+			hosts = append(hosts, a.URL)
+		}
+	}
+	var findings []exposureFinding
+	for _, h := range hosts {
+		findings = append(findings, checkExposures(ctx, client, h)...)
+	}
+	return findings
+}
+
+// parseSeverity maps a severity label back to its enum value.
+func parseSeverity(s string) severity {
+	switch s {
+	case "Critical":
+		return sevCritical
+	case "High":
+		return sevHigh
+	case "Medium":
+		return sevMedium
+	case "Low":
+		return sevLow
+	}
+	return sevInfo
 }
 
 func auditForReport(domain string) []finding {

@@ -1,4 +1,4 @@
-package cmd
+package cli
 
 import (
 	"html/template"
@@ -96,6 +96,10 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 .find .fix b{color:var(--teal)}
 .clean{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--muted)}
 .subs{columns:2;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#2c3a45;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+table.assets{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+table.assets th{text-align:left;background:#eef2f5;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-size:11px;padding:10px 14px}
+table.assets td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+table.assets td.mono{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--teal)}
 footer{margin-top:40px;padding:22px;background:var(--navy);border-radius:14px;color:#cdd9e1;text-align:center}
 footer .cta{color:#fff;font-weight:700;font-size:17px}
 footer .cta span{color:var(--teal)}
@@ -141,6 +145,23 @@ footer small{display:block;margin-top:10px;color:#7d8b96}
 {{end}}
 {{else}}
 <div class="clean">No issues were found in this external assessment.</div>
+{{end}}
+
+{{if .Assets}}
+<h2>Live hosts and technology ({{len .Assets}})</h2>
+<table class="assets">
+  <thead><tr><th>Host</th><th>Status</th><th>Server</th><th>Technology</th></tr></thead>
+  <tbody>
+  {{range .Assets}}
+    <tr>
+      <td class="mono">{{.URL}}</td>
+      <td>{{.Status}}</td>
+      <td>{{.Server}}</td>
+      <td>{{range $i, $t := .Tech}}{{if $i}}, {{end}}{{$t.Name}}{{if $t.Version}} {{$t.Version}}{{end}}{{end}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
 {{end}}
 
 {{if .Subs}}

@@ -139,8 +139,9 @@ Point your browser or tool at `http://127.0.0.1:8080`. Passive recording needs
 no authorization; editing or AI-rewriting a request requires `--authorize` and
 is marked in the history.
 
-AI rewrite works with any of ten providers (OpenAI, DeepSeek, Anthropic, Gemini,
-Groq, Mistral, OpenRouter, Together, xAI, Perplexity). Set it up once:
+AI rewrite works with any of ten providers (DeepSeek, OpenAI, Anthropic, Gemini,
+Groq, Mistral, OpenRouter, Together, xAI, Perplexity; DeepSeek is the default).
+Set it up once:
 
 ```bash
 samsec ai        # pick a provider by number and paste your key

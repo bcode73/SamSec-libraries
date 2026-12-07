@@ -28,8 +28,8 @@ type Provider struct {
 // Providers is the ordered list shown by the picker. Models move quickly;
 // override any default with --ai-model.
 var Providers = []Provider{
-	{"openai", "OpenAI", "https://api.openai.com/v1/chat/completions", "gpt-4o-mini", "OPENAI_API_KEY", "https://platform.openai.com/api-keys"},
 	{"deepseek", "DeepSeek", "https://api.deepseek.com/chat/completions", "deepseek-chat", "DEEPSEEK_API_KEY", "https://platform.deepseek.com/api_keys"},
+	{"openai", "OpenAI", "https://api.openai.com/v1/chat/completions", "gpt-4o", "OPENAI_API_KEY", "https://platform.openai.com/api-keys"},
 	{"anthropic", "Anthropic (Claude)", "https://api.anthropic.com/v1/chat/completions", "claude-3-5-haiku-latest", "ANTHROPIC_API_KEY", "https://console.anthropic.com/settings/keys"},
 	{"gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.0-flash", "GEMINI_API_KEY", "https://aistudio.google.com/app/apikey"},
 	{"groq", "Groq", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", "GROQ_API_KEY", "https://console.groq.com/keys"},

@@ -80,14 +80,18 @@ func printProviders() {
 // returns a ready client.
 func setupAI(in *bufio.Reader) (*proxy.AI, error) {
 	printProviders()
-	fmt.Print("\nchoose a provider by number > ")
+	fmt.Printf("\nchoose a provider by number [default 1 = %s] > ", proxy.Providers[0].Label)
 	line, err := in.ReadString('\n')
 	if err != nil {
 		return nil, fmt.Errorf("no choice given")
 	}
-	n, err := strconv.Atoi(strings.TrimSpace(line))
-	if err != nil || n < 1 || n > len(proxy.Providers) {
-		return nil, fmt.Errorf("enter a number between 1 and %d", len(proxy.Providers))
+	choice := strings.TrimSpace(line)
+	n := 1 // Enter accepts the default (DeepSeek)
+	if choice != "" {
+		n, err = strconv.Atoi(choice)
+		if err != nil || n < 1 || n > len(proxy.Providers) {
+			return nil, fmt.Errorf("enter a number between 1 and %d", len(proxy.Providers))
+		}
 	}
 	p := proxy.Providers[n-1]
 

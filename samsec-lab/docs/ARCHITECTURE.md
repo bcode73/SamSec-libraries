@@ -211,6 +211,32 @@ site's cookies. So:
 
 ---
 
+### Brand & SEO linkage (separate domain, one identity)
+
+A separate domain is required for origin isolation — but the lab must still
+clearly **belong to SamSec** for both humans and search/AI engines. Origin
+isolation (cookies, JS, CORS) and brand association (links, structured data,
+verification) are different layers; you get both.
+
+- **Structured-data entity linking (primary).** The lab emits JSON-LD whose
+  `publisher` / `creator` / `author` reference the **same `@id` anchors** the
+  portfolio already defines — `https://samsec.com.ng/#organization` and
+  `…/#person`. Google's Knowledge Graph merges signals across domains by `@id`,
+  so the lab resolves to the existing SamSec / Samuel Omobusuyi entity. Add
+  `isPartOf` → the SamSec Organization, and on `samsec.com.ng` list the lab in
+  the Organization's `owns` / `sameAs`. Bi-directional = unambiguous ownership.
+- **Cross-links.** `samsec.com.ng` links to the lab (the `/open-source` and
+  `/tools` entries); the lab's shell header/footer reads "A SamSec project · by
+  Samuel Omobusuyi" linking back.
+- **Shared verification & branding.** One Google Search Console account verifies
+  both domains; consistent logo, author, `og:site_name = SamSec`, and an
+  `llms.txt` naming SamSec as publisher so AI answer engines attribute it too.
+- **Caveat — shell vs sandbox.** Brand-link only the trusted **shell** on
+  `samsec-lab.xyz`. The per-session vulnerable **sandboxes** (`*.samsec-lab.xyz`)
+  are `noindex` with no brand trust signals — the intentionally-vulnerable origin
+  must never become the brand's SEO face. Shell = SEO asset; sandboxes =
+  uncrawled throwaway.
+
 ## 8. Security & abuse model (hosted)
 
 A publicly-exposed, deliberately-vulnerable app is an abuse magnet. Non-negotiable

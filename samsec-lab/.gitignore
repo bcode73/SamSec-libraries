@@ -1,0 +1,7 @@
+# Release build artifacts
+/dist/
+/pkgdist/
+
+# Local binaries
+/samsec-lab
+/samsec-lab.exe

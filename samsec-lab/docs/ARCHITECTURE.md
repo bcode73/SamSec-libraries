@@ -287,9 +287,15 @@ Solo mode inherits the existing stance: binds localhost, probes nothing external
 **Phase 0 — done.** Offline MVP: deterministic LLM levels (1, 4, 7, 10),
 embedded UI, local progress, distributed via `get.samsec.com.ng`.
 
-**Phase 1 — generalize the engine.** Introduce the `Scenario` contract + the
-per-session datastore factory; port existing LLM levels onto it; define and
-document the **scenario-pack format**. No behavior change for users.
+**Phase 1 — generalize the engine. Done.** Renamed the core contract from
+`Challenge` to `Scenario` and grouped scenarios into **tracks** (learning
+paths): AI & LLM Security is live with the existing ten levels; Web App, Auth,
+Banking and E-commerce are published as upcoming. Added `GET /api/tracks` and
+`GET /api/tracks/{id}` with per-track progress, and rebuilt the frontend so the
+lab opens on a **path picker** — pick a track, then a level — instead of a
+single level. The per-session datastore factory and the documented
+**scenario-pack format** move to Phase 2, where the first real-vuln scenarios
+need them.
 
 **Phase 2 — first real-vuln scenarios (Tier 1, local).** Build the bank and a
 login scenario as genuinely vulnerable apps over seeded SQLite: login SQLi,

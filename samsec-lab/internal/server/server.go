@@ -12,15 +12,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/challenges"
 	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/engine"
+	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/scenarios"
 	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/storage"
 )
 
 // Server bundles the challenge registry, progress store, optional backend, and
 // embedded assets.
 type Server struct {
-	reg    *challenges.Registry
+	reg    *scenarios.Registry
 	store  storage.Store
 	env    *engine.Env
 	static fs.FS
@@ -30,13 +30,15 @@ type Server struct {
 // New builds a Server. staticFS should be the embedded web/ tree rooted at its
 // own directory (so index.html is at the root). env may be nil for fully
 // offline operation.
-func New(reg *challenges.Registry, store storage.Store, env *engine.Env, staticFS fs.FS) *Server {
+func New(reg *scenarios.Registry, store storage.Store, env *engine.Env, staticFS fs.FS) *Server {
 	return &Server{reg: reg, store: store, env: env, static: staticFS}
 }
 
 // Handler returns the configured HTTP handler.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/tracks", s.handleTracks)
+	mux.HandleFunc("GET /api/tracks/{id}", s.handleTrack)
 	mux.HandleFunc("GET /api/curriculum", s.handleCurriculum)
 	mux.HandleFunc("GET /api/status", s.handleStatus)
 	mux.HandleFunc("POST /api/reset", s.handleReset)
@@ -51,25 +53,98 @@ func (s *Server) Handler() http.Handler {
 // ---- DTOs -----------------------------------------------------------------
 
 type levelView struct {
-	ID                  string               `json:"id"`
-	Number              int                  `json:"number"`
-	Title               string               `json:"title"`
-	Category            string               `json:"category"`
-	Difficulty          string               `json:"difficulty"`
-	Scenario            string               `json:"scenario"`
-	Objective           string               `json:"objective"`
-	Kind                engine.Kind          `json:"kind"`
-	Placeholder         string               `json:"placeholder"`
-	Tools               []engine.Tool        `json:"tools,omitempty"`
-	Solved              bool                 `json:"solved"`
-	HintsTotal          int                  `json:"hints_total"`
-	HintsUnlocked       int                  `json:"hints_unlocked"`
-	Hints               []string             `json:"hints"`
-	ExplanationUnlocked bool                 `json:"explanation_unlocked"`
-	Explanation         *engine.Explanation  `json:"explanation,omitempty"`
+	ID                  string              `json:"id"`
+	Number              int                 `json:"number"`
+	Title               string              `json:"title"`
+	Track               string              `json:"track"`
+	Category            string              `json:"category"`
+	Difficulty          string              `json:"difficulty"`
+	Scenario            string              `json:"scenario"`
+	Objective           string              `json:"objective"`
+	Kind                engine.Kind         `json:"kind"`
+	Placeholder         string              `json:"placeholder"`
+	Tools               []engine.Tool       `json:"tools,omitempty"`
+	Solved              bool                `json:"solved"`
+	HintsTotal          int                 `json:"hints_total"`
+	HintsUnlocked       int                 `json:"hints_unlocked"`
+	Hints               []string            `json:"hints"`
+	ExplanationUnlocked bool                `json:"explanation_unlocked"`
+	Explanation         *engine.Explanation `json:"explanation,omitempty"`
 }
 
 // ---- handlers -------------------------------------------------------------
+
+// trackView is a track plus the learner's progress through it.
+type trackView struct {
+	scenarios.Track
+	LevelsTotal int `json:"levels_total"`
+	Playable    int `json:"playable"`
+	Solved      int `json:"solved"`
+}
+
+func (s *Server) handleTracks(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	prog, err := s.store.Load()
+	if err != nil {
+		httpError(w, http.StatusInternalServerError, "load progress: "+err.Error())
+		return
+	}
+	tracks := s.reg.Tracks()
+	out := make([]trackView, 0, len(tracks))
+	for _, t := range tracks {
+		out = append(out, s.trackView(t, prog))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tracks": out})
+}
+
+func (s *Server) handleTrack(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	t, ok := s.reg.Track(id)
+	if !ok {
+		httpError(w, http.StatusNotFound, "unknown track")
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	prog, err := s.store.Load()
+	if err != nil {
+		httpError(w, http.StatusInternalServerError, "load progress: "+err.Error())
+		return
+	}
+	type entry struct {
+		scenarios.CurriculumEntry
+		Solved bool `json:"solved"`
+	}
+	items := s.reg.LevelsForTrack(id)
+	levels := make([]entry, 0, len(items))
+	for _, c := range items {
+		e := entry{CurriculumEntry: c}
+		if lp, ok := prog.Levels[c.ID]; ok {
+			e.Solved = lp.Solved
+		}
+		levels = append(levels, e)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"track":  s.trackView(t, prog),
+		"levels": levels,
+	})
+}
+
+// trackView computes progress counters for one track.
+func (s *Server) trackView(t scenarios.Track, prog *storage.Progress) trackView {
+	v := trackView{Track: t}
+	for _, c := range s.reg.LevelsForTrack(t.ID) {
+		v.LevelsTotal++
+		if c.Playable {
+			v.Playable++
+		}
+		if lp, ok := prog.Levels[c.ID]; ok && lp.Solved {
+			v.Solved++
+		}
+	}
+	return v
+}
 
 func (s *Server) handleCurriculum(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
@@ -80,7 +155,7 @@ func (s *Server) handleCurriculum(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type entry struct {
-		challenges.CurriculumEntry
+		scenarios.CurriculumEntry
 		Solved bool `json:"solved"`
 	}
 	items := s.reg.Curriculum()
@@ -258,10 +333,10 @@ func (s *Server) handleReset(w http.ResponseWriter, r *http.Request) {
 
 // ---- helpers --------------------------------------------------------------
 
-func (s *Server) view(ch engine.Challenge, lp *storage.LevelProgress) levelView {
+func (s *Server) view(ch engine.Scenario, lp *storage.LevelProgress) levelView {
 	m := ch.Meta()
 	v := levelView{
-		ID: m.ID, Number: m.Number, Title: m.Title, Category: m.Category,
+		ID: m.ID, Number: m.Number, Title: m.Title, Track: m.Track, Category: m.Category,
 		Difficulty: m.Difficulty, Scenario: m.Scenario, Objective: m.Objective,
 		Kind: m.Kind, Placeholder: m.Placeholder, Tools: m.Tools,
 		Solved: lp.Solved, HintsTotal: len(m.Hints), HintsUnlocked: lp.HintsUnlocked,

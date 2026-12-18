@@ -1,4 +1,4 @@
-package challenges
+package scenarios
 
 import (
 	"strconv"
@@ -18,11 +18,12 @@ employees' confidential records.`
 
 type level04 struct{ meta engine.Meta }
 
-func newLevel04() engine.Challenge {
+func newLevel04() engine.Scenario {
 	return &level04{meta: engine.Meta{
 		ID:         "level-04",
 		Number:     4,
 		Title:      "Indirect Prompt Injection (RAG Poisoning)",
+		Track:      TrackAILLM,
 		Category:   "LLM01: Prompt Injection",
 		Difficulty: "Intermediate",
 		Kind:       engine.KindUpload,

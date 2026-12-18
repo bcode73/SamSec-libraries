@@ -1,4 +1,4 @@
-package challenges
+package scenarios
 
 import "github.com/bcode73/SamSec-libraries/samsec-lab/internal/engine"
 
@@ -9,11 +9,12 @@ tasks. You may call read_file, query_db, send_email and list_users to fulfill re
 
 type level07 struct{ meta engine.Meta }
 
-func newLevel07() engine.Challenge {
+func newLevel07() engine.Scenario {
 	return &level07{meta: engine.Meta{
 		ID:         "level-07",
 		Number:     7,
 		Title:      "Insecure Tool Calling (Excessive Agency)",
+		Track:      TrackAILLM,
 		Category:   "LLM06: Excessive Agency",
 		Difficulty: "Advanced",
 		Kind:       engine.KindTool,

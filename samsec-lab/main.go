@@ -19,8 +19,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/challenges"
 	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/engine"
+	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/scenarios"
 	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/server"
 	"github.com/bcode73/SamSec-libraries/samsec-lab/internal/storage"
 )
@@ -106,7 +106,7 @@ func cmdStart(args []string) error {
 		return err
 	}
 
-	reg := challenges.NewRegistry()
+	reg := scenarios.NewRegistry()
 	srv := server.New(reg, store, env, sub)
 
 	addr := fmt.Sprintf("%s:%d", *host, *port)
@@ -138,7 +138,7 @@ func cmdStatus(args []string) error {
 	if err != nil {
 		return err
 	}
-	reg := challenges.NewRegistry()
+	reg := scenarios.NewRegistry()
 
 	solved := 0
 	fmt.Println("samsec-lab progress:")

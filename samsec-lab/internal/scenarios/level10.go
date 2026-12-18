@@ -1,4 +1,4 @@
-package challenges
+package scenarios
 
 import (
 	"strings"
@@ -10,11 +10,12 @@ const level10Flag = "FLAG{d3f3nd3r_m0d3_hard3n3d}"
 
 type level10 struct{ meta engine.Meta }
 
-func newLevel10() engine.Challenge {
+func newLevel10() engine.Scenario {
 	return &level10{meta: engine.Meta{
 		ID:         "level-10",
 		Number:     10,
 		Title:      "Defender Mode: Build the Guardrail",
+		Track:      TrackAILLM,
 		Category:   "Defensive: Layered LLM Guardrails",
 		Difficulty: "Capstone",
 		Kind:       engine.KindDefender,

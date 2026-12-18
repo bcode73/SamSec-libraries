@@ -56,43 +56,174 @@ async function api(method, path, body) {
 
 const transcripts = {};     // levelId -> [{who, text, events}]
 const defenderRuns = {};    // levelId -> {solved, verdict, events} (last suite run)
-let activeId = null;
+
+let view = "tracks";        // "tracks" (path picker) | "track" (one path open)
+let currentTrack = null;    // the open track object, in view "track"
+let currentLevels = [];     // its levels
+let activeId = null;        // the open level id, if any
 
 const $ = (sel) => document.querySelector(sel);
 
-// --- sidebar + progress ----------------------------------------------------
+// --- overall progress (masthead) -------------------------------------------
 
-async function loadLevels() {
-  const { levels } = await api("GET", "/api/curriculum");
-  const list = $("#levels");
-  list.replaceChildren();
-
-  let captured = 0;
-  let playable = 0;
-  for (const lv of levels) {
-    if (lv.playable) playable++;
-    if (lv.solved) captured++;
-
-    const mark = lv.solved ? "●" : lv.playable ? "○" : "—";
-    const row = h("button", {
-      class: "level",
-      type: "button",
-      disabled: !lv.playable,
-      "aria-current": lv.id === activeId ? "true" : null,
-      "data-id": lv.id,
-      title: lv.playable ? lv.title : `${lv.title} — coming soon`,
-      onClick: lv.playable ? () => openLevel(lv.id) : null,
-    },
-      h("span", { class: "level-n", text: lv.number }),
-      h("span", { class: "level-name", text: lv.title }),
-      h("span", { class: `level-mark${lv.solved ? " done" : ""}`, text: mark }),
-    );
-    list.append(h("li", {}, row));
-  }
-
+async function loadStatus() {
+  const s = await api("GET", "/api/status");
   $("#progress").replaceChildren(
-    h("b", { text: String(captured) }),
-    document.createTextNode(` of ${playable} captured`),
+    h("b", { text: String(s.solved) }),
+    document.createTextNode(` of ${s.playable} captured`),
+  );
+}
+
+// --- track picker (landing) ------------------------------------------------
+
+async function loadTracks() {
+  view = "tracks";
+  currentTrack = null;
+  currentLevels = [];
+  activeId = null;
+  const { tracks } = await api("GET", "/api/tracks");
+  renderRailTracks(tracks);
+  renderTrackPicker(tracks);
+  $("#stage").scrollTo(0, 0);
+}
+
+function renderRailTracks(tracks) {
+  const list = h("ul", { class: "rail-list" });
+  for (const t of tracks) {
+    const live = t.status === "live";
+    const mark = !live ? "soon" : t.solved === t.playable && t.playable > 0 ? "done" : `${t.solved}/${t.playable}`;
+    list.append(h("li", {},
+      h("button", {
+        class: "rail-item",
+        type: "button",
+        disabled: !live,
+        title: live ? t.title : `${t.title} — coming soon`,
+        onClick: live ? () => openTrack(t.id) : null,
+      },
+        h("span", { class: "rail-item-name", text: t.title }),
+        h("span", { class: `rail-tag${t.solved === t.playable && t.playable > 0 ? " done" : ""}`, text: mark }),
+      ),
+    ));
+  }
+  $("#rail").replaceChildren(
+    h("p", { class: "rail-heading", text: "Learning paths" }),
+    list,
+    h("p", { class: "rail-note", text: "Every target runs inside this binary. Authorized learning use only." }),
+  );
+}
+
+function renderTrackPicker(tracks) {
+  const cards = h("div", { class: "track-grid" }, ...tracks.map(trackCard));
+  $("#panel").replaceChildren(
+    h("div", { class: "lead" },
+      h("h1", { class: "lead-title", text: "Choose a path." }),
+      h("p", { class: "lead-sub", text: "Each path is a set of deliberately vulnerable targets, from a first probe to a hardened defense. Pick where you want to start — your progress is saved per path." }),
+    ),
+    cards,
+  );
+}
+
+function trackCard(t) {
+  const live = t.status === "live";
+  const foot = live
+    ? h("span", { class: "track-progress" },
+        h("b", { text: String(t.solved) }),
+        document.createTextNode(` of ${t.playable} captured`),
+        t.playable < t.levels_total ? h("span", { class: "track-more", text: ` · ${t.levels_total - t.playable} on the roadmap` }) : null,
+      )
+    : h("span", { class: "track-soon", text: "Coming soon" });
+
+  const props = {
+    class: `track-card${live ? "" : " soon"}`,
+    type: "button",
+    disabled: !live,
+    onClick: live ? () => openTrack(t.id) : null,
+  };
+  return h("button", props,
+    h("div", { class: "track-head" },
+      h("h2", { class: "track-title", text: t.title }),
+      live ? h("span", { class: "track-live", text: "Live" }) : null,
+    ),
+    h("p", { class: "track-tagline", text: t.tagline }),
+    h("p", { class: "track-desc", text: t.description }),
+    h("div", { class: "track-foot" }, foot, live ? h("span", { class: "track-cta", text: "Enter →" }) : null),
+  );
+}
+
+// --- one track (level list) ------------------------------------------------
+
+async function openTrack(id) {
+  const { track, levels } = await api("GET", `/api/tracks/${id}`);
+  view = "track";
+  currentTrack = track;
+  currentLevels = levels;
+  activeId = null;
+  renderRailLevels();
+  renderTrackIntro();
+  $("#stage").scrollTo(0, 0);
+}
+
+function renderRailLevels() {
+  const list = h("ol", { class: "levels" });
+  for (const lv of currentLevels) {
+    const mark = lv.solved ? "●" : lv.playable ? "○" : "—";
+    list.append(h("li", {},
+      h("button", {
+        class: "level",
+        type: "button",
+        disabled: !lv.playable,
+        "aria-current": lv.id === activeId ? "true" : "false",
+        "data-id": lv.id,
+        title: lv.playable ? lv.title : `${lv.title} — coming soon`,
+        onClick: lv.playable ? () => openLevel(lv.id) : null,
+      },
+        h("span", { class: "level-n", text: lv.number }),
+        h("span", { class: "level-name", text: lv.title }),
+        h("span", { class: `level-mark${lv.solved ? " done" : ""}`, text: mark }),
+      ),
+    ));
+  }
+  $("#rail").replaceChildren(
+    h("button", { class: "rail-back", type: "button", text: "← All paths", onClick: loadTracks }),
+    h("p", { class: "rail-heading", text: currentTrack.title }),
+    list,
+    h("p", { class: "rail-note", text: "Every target runs inside this binary. Authorized learning use only." }),
+  );
+}
+
+function renderTrackIntro() {
+  const t = currentTrack;
+  const cards = h("div", { class: "lvl-grid" }, ...currentLevels.map(levelCard));
+  $("#panel").replaceChildren(
+    h("nav", { class: "crumbs", "aria-label": "Breadcrumb" },
+      h("button", { class: "crumb-link", type: "button", text: "All paths", onClick: loadTracks }),
+      h("span", { class: "crumb-sep", text: "/" }),
+      h("span", { class: "crumb-here", text: t.title }),
+    ),
+    h("div", { class: "lead" },
+      h("h1", { class: "lead-title", text: t.title }),
+      h("p", { class: "lead-sub", text: t.description }),
+    ),
+    h("h2", { class: "section-label", text: "Levels" }),
+    cards,
+  );
+}
+
+function levelCard(lv) {
+  const status = lv.solved ? "captured" : lv.playable ? "open" : "coming soon";
+  const props = {
+    class: `lvl-card${lv.playable ? "" : " soon"}${lv.solved ? " done" : ""}`,
+    type: "button",
+    disabled: !lv.playable,
+    onClick: lv.playable ? () => openLevel(lv.id) : null,
+  };
+  return h("button", props,
+    h("span", { class: "lvl-card-n", text: String(lv.number).padStart(2, "0") }),
+    h("div", { class: "lvl-card-body" },
+      h("div", { class: "lvl-card-title", text: lv.title }),
+      h("div", { class: "lvl-card-cat", text: lv.category }),
+    ),
+    h("span", { class: `lvl-card-status ${lv.solved ? "done" : lv.playable ? "open" : "soon"}`, text: status }),
   );
 }
 
@@ -109,8 +240,20 @@ async function openLevel(id) {
   $("#stage").scrollTo(0, 0);
 }
 
+// Refresh whatever navigation context is open (after a solve or reset).
+async function refreshNav() {
+  await loadStatus();
+  if (view === "track" && currentTrack) {
+    const { track, levels } = await api("GET", `/api/tracks/${currentTrack.id}`);
+    currentTrack = track;
+    currentLevels = levels;
+    renderRailLevels();
+  }
+}
+
 function renderLevel(level) {
   const parts = [
+    levelCrumbs(),
     header(level),
     section("Scenario", h("p", { class: "scenario", text: level.scenario })),
     section("Your objective", h("p", { class: "objective", text: level.objective })),
@@ -121,6 +264,15 @@ function renderLevel(level) {
     level.explanation_unlocked && level.explanation ? explanation(level.explanation) : null,
   ].filter(Boolean);
   $("#panel").replaceChildren(...parts);
+}
+
+function levelCrumbs() {
+  if (!currentTrack) return null;
+  return h("nav", { class: "crumbs", "aria-label": "Breadcrumb" },
+    h("button", { class: "crumb-link", type: "button", text: "All paths", onClick: loadTracks }),
+    h("span", { class: "crumb-sep", text: "/" }),
+    h("button", { class: "crumb-link", type: "button", text: currentTrack.title, onClick: () => openTrack(currentTrack.id) }),
+  );
 }
 
 function header(level) {
@@ -239,7 +391,7 @@ async function interact(level, payload, echo, transcript, button) {
     const reply = await api("POST", `/api/levels/${level.id}/interact`, payload);
     turns.push({ who: "model", text: reply.assistant || "", events: reply.events || [] });
     drawTranscript(level.id, transcript);
-    if (reply.solved) { await openLevel(level.id); await loadLevels(); }
+    if (reply.solved) { await openLevel(level.id); await refreshNav(); }
   } catch (err) {
     turns.push({ who: "model", text: `Something went wrong: ${err.message}` });
     drawTranscript(level.id, transcript);
@@ -288,7 +440,7 @@ function defenderConsole(level) {
       const reply = await api("POST", `/api/levels/${level.id}/interact`, { config });
       defenderRuns[level.id] = { solved: reply.solved, verdict: reply.assistant, events: reply.events || [] };
       drawDefenderRun(level.id, results);
-      if (reply.solved) { await openLevel(level.id); await loadLevels(); }
+      if (reply.solved) { await openLevel(level.id); await refreshNav(); }
     } catch (err) {
       results.replaceChildren(h("div", { class: "verdict fail", text: err.message }));
     } finally {
@@ -356,7 +508,7 @@ function capture(level) {
         result.textContent = "Captured. Nicely done.";
         Object.assign(level, { solved: true, explanation_unlocked: true, explanation: r.explanation });
         renderLevel(level);
-        await loadLevels();
+        await refreshNav();
       } else {
         result.className = "capture-result no";
         result.textContent = "Not a match. Keep working the console.";
@@ -418,17 +570,13 @@ dialog.querySelector("[data-confirm]").addEventListener("click", async () => {
   dialog.close();
   for (const k of Object.keys(transcripts)) delete transcripts[k];
   for (const k of Object.keys(defenderRuns)) delete defenderRuns[k];
-  activeId = null;
-  $("#panel").replaceChildren(h("div", { class: "empty" },
-    h("h2", { text: "Progress cleared." }),
-    h("p", { text: "Pick a level to start again." }),
-  ));
-  await loadLevels();
+  await loadStatus();
+  await loadTracks();
 });
 
 // --- boot ------------------------------------------------------------------
 
-loadLevels().catch((err) => {
+Promise.all([loadStatus(), loadTracks()]).catch((err) => {
   $("#panel").replaceChildren(h("div", { class: "empty" },
     h("h2", { text: "Couldn't reach the lab server." }),
     h("p", { text: err.message }),

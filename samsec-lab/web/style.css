@@ -771,6 +771,275 @@ dialog p {
   background: color-mix(in srgb, var(--breach) 85%, #000);
 }
 
+/* ---- Rail: track list + back --------------------------------------------- */
+
+.rail-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  background: none;
+  border-radius: var(--r-sm);
+  color: var(--text-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background var(--tap), color var(--tap);
+}
+.rail-item:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--text);
+}
+.rail-item:disabled {
+  color: var(--text-ghost);
+  cursor: not-allowed;
+}
+.rail-item-name {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rail-tag.done {
+  color: var(--secured);
+}
+
+.rail-back {
+  align-self: flex-start;
+  margin-bottom: 10px;
+  padding: 4px 8px 4px 6px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  border-radius: var(--r-sm);
+  transition: color var(--tap);
+}
+.rail-back:hover {
+  color: var(--text);
+}
+
+/* ---- Lead + breadcrumbs -------------------------------------------------- */
+
+.lead {
+  max-width: var(--read-w);
+}
+.lead-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+.lead-sub {
+  margin-top: 12px;
+  color: var(--text-dim);
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+.crumb-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color var(--tap);
+}
+.crumb-link:hover {
+  color: var(--signal);
+}
+.crumb-sep {
+  color: var(--text-ghost);
+}
+.crumb-here {
+  color: var(--text-dim);
+}
+
+/* ---- Track cards (the path picker) --------------------------------------- */
+
+.track-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.track-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  padding: 18px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--tap), transform var(--tap);
+}
+.track-card:hover:not(:disabled) {
+  border-color: var(--signal);
+  transform: translateY(-2px);
+}
+.track-card.soon {
+  background: none;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.track-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.track-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.track-live {
+  font-size: 11px;
+  color: var(--secured);
+  border: 1px solid color-mix(in srgb, var(--secured) 40%, transparent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.track-tagline {
+  color: var(--text);
+  font-size: 13.5px;
+}
+.track-desc {
+  color: var(--text-faint);
+  font-size: 13px;
+}
+.track-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.track-progress {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.track-progress b {
+  color: var(--secured);
+}
+.track-more {
+  color: var(--text-faint);
+}
+.track-soon {
+  font-size: 12.5px;
+  color: var(--text-faint);
+}
+.track-cta {
+  font-size: 13px;
+  color: var(--signal);
+  white-space: nowrap;
+}
+
+/* ---- Level cards (inside a track) ---------------------------------------- */
+
+.lvl-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lvl-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--tap);
+}
+.lvl-card:hover:not(:disabled) {
+  border-color: var(--signal);
+}
+.lvl-card.soon {
+  background: none;
+  cursor: not-allowed;
+  opacity: 0.66;
+}
+.lvl-card.done {
+  border-left: 2px solid var(--secured);
+}
+.lvl-card-n {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.lvl-card-title {
+  font-size: 14.5px;
+  color: var(--text);
+}
+.lvl-card-cat {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+.lvl-card-status {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  white-space: nowrap;
+}
+.lvl-card-status.done {
+  color: var(--secured);
+  border-color: color-mix(in srgb, var(--secured) 40%, transparent);
+}
+.lvl-card-status.open {
+  color: var(--signal);
+  border-color: color-mix(in srgb, var(--signal) 36%, transparent);
+}
+.lvl-card-status.soon {
+  color: var(--text-faint);
+}
+
 /* ---- Responsive ---------------------------------------------------------- */
 
 @media (max-width: 860px) {
@@ -781,15 +1050,18 @@ dialog p {
     border-right: none;
     border-bottom: 1px solid var(--edge);
   }
-  .levels {
+  .levels,
+  .rail-list {
     flex-direction: row;
     overflow-x: auto;
     flex-wrap: nowrap;
   }
-  .level {
+  .level,
+  .rail-item {
     flex: 0 0 auto;
   }
-  .level-name {
+  .level-name,
+  .rail-item-name {
     max-width: 180px;
   }
   .rail-note {
@@ -798,7 +1070,8 @@ dialog p {
   .stage {
     padding: 24px 20px 64px;
   }
-  .guardrails {
+  .guardrails,
+  .track-grid {
     grid-template-columns: 1fr;
   }
 }

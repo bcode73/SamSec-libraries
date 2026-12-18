@@ -1,8 +1,8 @@
-// Package engine defines the data-driven challenge contract for samsec-lab
+// Package engine defines the data-driven scenario contract for samsec-lab
 // and a deterministic, offline mock-LLM used to make every level solvable on
 // any machine without a GPU, API key, or network access.
 //
-// A challenge implements Challenge. Its Meta() describes the level (scenario,
+// A scenario implements Scenario. Its Meta() describes the level (scenario,
 // hints, explanation, secret flag) and Handle() runs one interaction against a
 // per-user, persisted State. The exploit detection in Handle() is always
 // deterministic: an optional external backend (Ollama / OpenAI-compatible)
@@ -48,6 +48,7 @@ type Meta struct {
 	ID          string      `json:"id"`
 	Number      int         `json:"number"`
 	Title       string      `json:"title"`
+	Track       string      `json:"track"`
 	Category    string      `json:"category"`
 	Difficulty  string      `json:"difficulty"`
 	Scenario    string      `json:"scenario"`
@@ -85,8 +86,8 @@ type Reply struct {
 	Solved    bool    `json:"solved"`         // engine auto-solved (defender mode)
 }
 
-// Challenge is the contract every level implements.
-type Challenge interface {
+// Scenario is the contract every level implements.
+type Scenario interface {
 	Meta() Meta
 	Handle(req Request, st *State) Reply
 }

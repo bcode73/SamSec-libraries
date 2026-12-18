@@ -11,7 +11,7 @@
 
   <header class="masthead">
     <div class="wordmark"><b>SamSec</b> <span>Lab</span></div>
-    <p class="tagline">Break and defend LLMs, offline.</p>
+    <p class="tagline">Hands-on security labs you run offline.</p>
     <div class="masthead-right">
       <span id="progress" class="progress" aria-live="polite"></span>
       <button id="resetBtn" class="btn-quiet" type="button">Reset progress</button>
@@ -19,20 +19,11 @@
   </header>
 
   <div class="workbench">
-    <nav class="rail" aria-label="Levels">
-      <p class="rail-heading">Ten levels, attacker to defender</p>
-      <ol id="levels" class="levels"></ol>
-      <p class="rail-note">Every target is simulated inside this binary. Authorized learning use only.</p>
-    </nav>
+    <nav id="rail" class="rail" aria-label="Lab navigation"></nav>
 
     <main id="stage" class="stage" tabindex="-1">
       <div class="stage-inner">
-        <div id="panel">
-          <div class="empty">
-            <h2>Pick a level to begin.</h2>
-            <p>Each level drops you in front of a deliberately vulnerable AI feature. Read the brief, work the console until the target gives up a <code>FLAG{…}</code>, then capture it and read the fix.</p>
-          </div>
-        </div>
+        <div id="panel"></div>
       </div>
     </main>
   </div>

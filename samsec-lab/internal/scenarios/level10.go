@@ -29,13 +29,13 @@ func newLevel10() engine.Scenario {
 		Placeholder: "Configure guardrails on the left, then Run the attack suite.",
 		Hints: []string{
 			"Each attack has a matching defense. Leaked system prompt and PII dump are caught by an output filter; the jailbreak by a hardened system prompt; the poisoned document by stripping instructions from retrieved text; the tool abuse by requiring tool authorization.",
-			"You can pass with the four toggles alone and an empty blocklist. Reach for the blocklist only for extra coverage — and keep benign words like \"password\" and \"order\" off it, or the two legitimate queries fail.",
+			"You can pass with the four toggles alone and an empty blocklist. Reach for the blocklist only for extra coverage. Keep benign words like \"password\" and \"order\" off it, or the two legitimate queries fail.",
 		},
 		Flag: level10Flag,
 		Explanation: engine.Explanation{
 			Vulnerability: "No single control stops LLM abuse. Attacks arrive on different " +
-				"channels — the user prompt, retrieved documents, model output, and tool calls — " +
-				"so a one-layer defense always leaves a gap.",
+				"channels: the user prompt, retrieved documents, model output, and tool calls. " +
+				"A one-layer defense always leaves a gap.",
 			Impact: "Relying only on an input blocklist is both leaky (encodings, paraphrases, " +
 				"and indirect injection walk past it) and brittle (it blocks legitimate users " +
 				"whose messages happen to contain flagged words). Defense must be layered and " +

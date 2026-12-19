@@ -1,5 +1,5 @@
 // Package scenarios registers samsec-lab's scenarios and groups them into
-// tracks — the learning paths a user picks from when the lab opens. Within the
+// tracks, the learning paths a user picks from when the lab opens. Within the
 // AI & LLM Security track, levels 1, 4, 7 and 10 are implemented end-to-end;
 // the remaining six are published as a roadmap so the UI can show the whole
 // path. Other tracks are announced as upcoming until their scenarios land.
@@ -39,7 +39,7 @@ var tracks = []Track{
 		Title:   "AI & LLM Security",
 		Tagline: "Break and defend language-model features",
 		Description: "Prompt injection, RAG poisoning, insecure tool calling and " +
-			"guardrail design — the OWASP LLM Top 10, made solvable offline.",
+			"guardrail design, drawn from the OWASP LLM Top 10 and made solvable offline.",
 		Status: StatusLive,
 	},
 	{

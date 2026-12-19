@@ -97,7 +97,7 @@ function renderRailTracks(tracks) {
         class: "rail-item",
         type: "button",
         disabled: !live,
-        title: live ? t.title : `${t.title} — coming soon`,
+        title: live ? t.title : `${t.title} (coming soon)`,
         onClick: live ? () => openTrack(t.id) : null,
       },
         h("span", { class: "rail-item-name", text: t.title }),
@@ -117,7 +117,7 @@ function renderTrackPicker(tracks) {
   $("#panel").replaceChildren(
     h("div", { class: "lead" },
       h("h1", { class: "lead-title", text: "Choose a path." }),
-      h("p", { class: "lead-sub", text: "Each path is a set of deliberately vulnerable targets, from a first probe to a hardened defense. Pick where you want to start — your progress is saved per path." }),
+      h("p", { class: "lead-sub", text: "Each path is a set of deliberately vulnerable targets, from a first probe to a hardened defense. Pick where you want to start. Your progress is saved per path." }),
     ),
     cards,
   );
@@ -174,7 +174,7 @@ function renderRailLevels() {
         disabled: !lv.playable,
         "aria-current": lv.id === activeId ? "true" : "false",
         "data-id": lv.id,
-        title: lv.playable ? lv.title : `${lv.title} — coming soon`,
+        title: lv.playable ? lv.title : `${lv.title} (coming soon)`,
         onClick: lv.playable ? () => openLevel(lv.id) : null,
       },
         h("span", { class: "level-n", text: lv.number }),
@@ -424,7 +424,7 @@ function defenderConsole(level) {
 
   const blocklist = h("input", {
     type: "text",
-    placeholder: "Optional input blocklist, comma separated — mind real users",
+    placeholder: "Optional input blocklist, comma separated (mind real users)",
   });
 
   const results = h("div", {});

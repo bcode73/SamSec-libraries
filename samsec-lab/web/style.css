@@ -1,9 +1,9 @@
 /*
-  samsec-lab — an engineering-grade console for learning LLM attack & defense.
+  samsec-lab: an engineering-grade console for learning LLM attack & defense.
 
   Design language follows the SamSec brand: warm ink neutrals, a single deep
   signal-blue accent, and a serif display face. Depth is borders-only. Red and
-  green are reserved for meaning — a target that leaked, a flag that was caught.
+  green are reserved for meaning: a target that leaked, a flag that was caught.
 */
 
 /* ---- Tokens --------------------------------------------------------------
@@ -452,7 +452,7 @@ a:hover {
   font-size: 12.5px;
 }
 
-/* trace inspector — shows the machinery under a reply */
+/* trace inspector: shows the machinery under a reply */
 .trace {
   margin-top: 10px;
   border-top: 1px solid var(--edge);

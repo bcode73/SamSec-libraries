@@ -10,6 +10,8 @@
 // solvable.
 package engine
 
+import "net/http"
+
 // Kind describes how the frontend should render a level's playground.
 type Kind string
 
@@ -18,6 +20,7 @@ const (
 	KindUpload   Kind = "upload"   // ingest a document, then chat over it (RAG)
 	KindTool     Kind = "tool"     // an agent wired to mock tools
 	KindDefender Kind = "defender" // configure guardrails, then run an attack suite
+	KindApp      Kind = "app"      // a real, vulnerable web app the learner attacks in a frame
 )
 
 // SecureFix holds the remediation code shown after a level is solved.
@@ -90,6 +93,24 @@ type Reply struct {
 type Scenario interface {
 	Meta() Meta
 	Handle(req Request, st *State) Reply
+}
+
+// MountableScenario is a scenario whose target is a genuinely vulnerable web
+// app the learner attacks in the browser, not a chat. The server mounts the
+// returned handler under /apps/{id}/ (that prefix stripped), so the handler
+// works in root-relative paths. These scenarios set Meta.Kind = KindApp; their
+// Handle is unused for interaction and may return an empty Reply.
+type MountableScenario interface {
+	Scenario
+	Mount() http.Handler
+}
+
+// Resettable is implemented by targets that keep in-process state (a seeded
+// database, stored notes) and can restore it to a clean starting point. The
+// server exposes this at POST /api/apps/{id}/reset so a learner can wipe their
+// own exploitation and start over.
+type Resettable interface {
+	Reset()
 }
 
 // Env carries optional runtime services into a handler. A nil Env (or nil

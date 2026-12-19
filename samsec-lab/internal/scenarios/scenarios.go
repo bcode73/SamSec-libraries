@@ -48,7 +48,7 @@ var tracks = []Track{
 		Tagline: "The classic web bug classes",
 		Description: "Cross-site scripting, SQL injection and IDOR against genuinely " +
 			"vulnerable apps you can own end-to-end.",
-		Status: StatusSoon,
+		Status: StatusLive,
 	},
 	{
 		ID:      TrackAuth,
@@ -82,6 +82,9 @@ var playable = []engine.Scenario{
 	newLevel04(),
 	newLevel07(),
 	newLevel10(),
+	newWebXSS(),
+	newWebSQLi(),
+	newWebIDOR(),
 }
 
 // CurriculumEntry describes a level for a track's level list, whether or not it
@@ -157,13 +160,34 @@ func (r *Registry) Curriculum() []CurriculumEntry {
 		})
 	}
 	out = append(out, roadmap...)
-	// insertion sort by Number (tiny, fixed-size slice)
+	// Group by track order, then by number within a track, so tracks that
+	// reuse level numbers (each counts from 1) stay in their own blocks.
 	for i := 1; i < len(out); i++ {
-		for j := i; j > 0 && out[j-1].Number > out[j].Number; j-- {
+		for j := i; j > 0 && curriculumLess(out[j], out[j-1]); j-- {
 			out[j-1], out[j] = out[j], out[j-1]
 		}
 	}
 	return out
+}
+
+// trackOrder returns a track's position in the display catalog, so levels sort
+// into their track's block. Unknown tracks sort last.
+func trackOrder(id string) int {
+	for i, t := range tracks {
+		if t.ID == id {
+			return i
+		}
+	}
+	return len(tracks)
+}
+
+// curriculumLess orders by track, then by level number.
+func curriculumLess(a, b CurriculumEntry) bool {
+	ta, tb := trackOrder(a.Track), trackOrder(b.Track)
+	if ta != tb {
+		return ta < tb
+	}
+	return a.Number < b.Number
 }
 
 // LevelsForTrack returns the levels belonging to one track, sorted by number.

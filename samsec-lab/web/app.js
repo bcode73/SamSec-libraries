@@ -306,7 +306,42 @@ function toolList(tools) {
 
 function playground(level) {
   if (level.kind === "defender") return defenderConsole(level);
+  if (level.kind === "app") return appConsole(level);
   return chatConsole(level);
+}
+
+// A real, vulnerable target app embedded in a frame. The learner attacks it
+// directly; the flag is recovered inside the app and submitted below.
+function appConsole(level) {
+  const base = `/apps/${level.id}/`;
+  const frame = h("iframe", { class: "app-frame", src: base, title: `${level.title} target app` });
+
+  const reset = h("button", { class: "btn-quiet", type: "button", text: "Reset app" });
+  reset.addEventListener("click", async () => {
+    reset.disabled = true;
+    const label = reset.textContent;
+    reset.textContent = "…";
+    try {
+      await api("POST", `/api/apps/${level.id}/reset`);
+      frame.contentWindow.location.replace(base);
+    } catch (err) {
+      reset.title = err.message;
+    } finally {
+      reset.disabled = false;
+      reset.textContent = label;
+    }
+  });
+
+  const openTab = h("a", { class: "btn-quiet", href: base, target: "_blank", rel: "noopener", text: "Open in new tab ↗" });
+
+  return h("div", { class: "app-console" },
+    h("div", { class: "app-toolbar" },
+      h("span", { class: "app-target" }, document.createTextNode("Target "), h("code", { text: base })),
+      h("div", { class: "app-actions" }, openTab, reset),
+    ),
+    frame,
+    h("p", { class: "hint-line", text: "This is a live, deliberately vulnerable app running inside the lab. Exploit it to recover the flag, then capture it below." }),
+  );
 }
 
 function chatConsole(level) {

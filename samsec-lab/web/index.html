@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>samsec-lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">Skip to content</a>
+
+  <header class="masthead">
+    <div class="wordmark"><b>SamSec</b> <span>Lab</span></div>
+    <p class="tagline">Hands-on security labs you run offline.</p>
+    <div class="masthead-right">
+      <span id="progress" class="progress" aria-live="polite"></span>
+      <button id="resetBtn" class="btn-quiet" type="button">Reset progress</button>
+    </div>
+  </header>
+
+  <div class="workbench">
+    <nav id="rail" class="rail" aria-label="Lab navigation"></nav>
+
+    <main id="stage" class="stage" tabindex="-1">
+      <div class="stage-inner">
+        <div id="panel"></div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="resetDialog" aria-labelledby="resetTitle">
+    <h2 id="resetTitle">Reset all progress?</h2>
+    <p>This clears every captured flag, unlocked hint, and saved state. It can't be undone.</p>
+    <div class="dialog-actions">
+      <button value="cancel" class="btn-quiet" type="button" data-close>Keep my progress</button>
+      <button value="reset" class="btn btn-danger" type="button" data-confirm>Reset everything</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

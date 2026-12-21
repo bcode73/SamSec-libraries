@@ -46,8 +46,38 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/levels/{id}/interact", s.handleInteract)
 	mux.HandleFunc("POST /api/levels/{id}/hint", s.handleHint)
 	mux.HandleFunc("POST /api/levels/{id}/flag", s.handleFlag)
-	mux.Handle("GET /", http.FileServerFS(s.static))
+	mux.HandleFunc("POST /api/apps/{id}/reset", s.handleAppReset)
+
+	// Mount every scenario that ships a real target app under /apps/{id}/.
+	for _, sc := range s.reg.Playable() {
+		app, ok := sc.(engine.MountableScenario)
+		if !ok {
+			continue
+		}
+		id := sc.Meta().ID
+		prefix := "/apps/" + id
+		mux.Handle(prefix+"/", http.StripPrefix(prefix, app.Mount()))
+	}
+
+	mux.Handle("/", http.FileServerFS(s.static))
 	return mux
+}
+
+// handleAppReset restores a target app's state if the scenario supports it.
+func (s *Server) handleAppReset(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	sc, ok := s.reg.Get(id)
+	if !ok {
+		httpError(w, http.StatusNotFound, "unknown level")
+		return
+	}
+	rs, ok := sc.(engine.Resettable)
+	if !ok {
+		httpError(w, http.StatusBadRequest, "level has no resettable app")
+		return
+	}
+	rs.Reset()
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 // ---- DTOs -----------------------------------------------------------------

@@ -1,8 +1,10 @@
 // Package scenarios registers samsec-lab's scenarios and groups them into
 // tracks, the learning paths a user picks from when the lab opens. Within the
-// AI & LLM Security track, levels 1, 4, 7 and 10 are implemented end-to-end;
+// AI & LLM Security track, levels 1, 4, 7 and 10 are implemented end-to-end and
 // the remaining six are published as a roadmap so the UI can show the whole
-// path. Other tracks are announced as upcoming until their scenarios land.
+// path. The Web Application Security and Authentication & Access tracks are
+// fully implemented. The Banking and E-commerce tracks are announced as
+// upcoming until their scenarios land.
 package scenarios
 
 import "github.com/bcode73/SamSec-libraries/samsec-lab/internal/engine"
@@ -56,7 +58,7 @@ var tracks = []Track{
 		Tagline: "Who you are, and what you may do",
 		Description: "Login bypasses, broken access control, and session and token " +
 			"handling gone wrong.",
-		Status: StatusSoon,
+		Status: StatusLive,
 	},
 	{
 		ID:      TrackBanking,
@@ -85,6 +87,9 @@ var playable = []engine.Scenario{
 	newWebXSS(),
 	newWebSQLi(),
 	newWebIDOR(),
+	newAuthPrivesc(),
+	newAuthReset(),
+	newAuthJWT(),
 }
 
 // CurriculumEntry describes a level for a track's level list, whether or not it

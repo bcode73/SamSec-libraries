@@ -90,6 +90,21 @@ query built by string concatenation, so `admin'--` logs you in. The IDOR level
 serves notes by id with no ownership check. Each target runs in a framed pane
 inside the lab, bound to localhost, with a one-click reset.
 
+### Authentication & Access
+
+| # | Level | Category |
+|---|-------|----------|
+| 1 | Mass Assignment: Become Admin | Broken Access Control |
+| 2 | Account Takeover via Password Reset | Broken Reset Flow |
+| 3 | JWT alg=none Forgery | Session & Token Handling |
+
+Three more real apps. The mass-assignment level binds every submitted field onto
+the new account, so a `role=admin` field makes you an admin at signup. The reset
+level issues a strong random token but never ties it to an account, so a token
+you requested for your own user resets the admin's password. The JWT level signs
+normal sessions with HS256 but lets the token's own header pick the algorithm, so
+an `alg:none` token with no signature is trusted and you mint an admin claim.
+
 Each solved level unlocks a vulnerability write-up with a secure-code fix in
 both Python and Node.js.
 
